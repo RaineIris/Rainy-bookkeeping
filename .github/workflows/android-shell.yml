@@ -42,11 +42,21 @@ jobs:
         run: |
           test -n "$RAINY_KEYSTORE" || { echo "Missing RAINY_KEYSTORE repository secret"; exit 1; }
           mkdir -p "$HOME/.android"
-          printf '%s' "$RAINY_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
-      - run: gradle -p android assembleDebug
+          printf '%s' "$RAINY_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/rainy-signing.jks"
+          chmod 600 "$RUNNER_TEMP/rainy-signing.jks"
+          keytool -list -keystore "$RUNNER_TEMP/rainy-signing.jks" -storepass android -alias androiddebugkey
+      - name: Build with explicit signing configuration
+        run: |
+          gradle -p android assembleDebug -Pandroid.injected.signing.store.file="$RUNNER_TEMP/rainy-signing.jks" -Pandroid.injected.signing.store.password=android -Pandroid.injected.signing.key.alias=androiddebugkey -Pandroid.injected.signing.key.password=android
+      - name: Verify final APK certificate
+        run: |
+          export LC_ALL=C
+          expected=$(keytool -list -v -keystore "$RUNNER_TEMP/rainy-signing.jks" -storepass android -alias androiddebugkey | awk '/SHA256:/{print $2;exit}' | tr -d ':' | tr A-F a-f)
+          actual=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | awk '/certificate SHA-256 digest:/{print $NF;exit}')
+          echo "Expected certificate: $expected"
+          echo "APK certificate: $actual"
+          test -n "$expected" && test "$expected" = "$actual"
       - uses: actions/upload-artifact@v4
         with:
-          name: Rainy-Android
+          name: Rainy-Android-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
