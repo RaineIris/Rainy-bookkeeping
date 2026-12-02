@@ -743,7 +743,7 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
             <div id="entry-fields"><div class="form-group">
                 <div class="chips" id="type-select">
                     <div class="chip active" data-type="expense" onclick="app.setFormType('expense', app.categoryMemory.expense)">支出</div>
-                    <div class="chip" data-type="income" onclick="app.setFormType('income', app.categoryMemory.income)">收入</div>
+                    <div class="chip" data-type="income" onclick="app.setFormType('income', app.categoryMemory.income)">收入</div><div class="chip" onclick="app.openSpecial('transfer')">转账</div><div class="chip" onclick="app.openSpecial('yield')">收益</div>
                 </div>
             </div>
             <div class="form-group"><label class="form-label">金额</label><input type="number" class="amount-input" id="form-amount" placeholder="0.00"></div>
@@ -765,6 +765,12 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
     </div>
 
 
+    <div class="modal center-modal" id="special-modal"><div class="modal-content"><div class="modal-header"><span class="modal-title" id="special-title"></span><span class="close-btn" onclick="app.closeModal('special-modal')">×</span></div>
+    <div class="form-group"><label class="form-label" id="special-from-label">账户</label><select class="note-input" id="special-from"></select></div>
+    <div class="form-group" id="special-to-row"><label class="form-label">转入账户</label><select class="note-input" id="special-to"></select></div>
+    <div class="form-group"><label class="form-label" id="special-amount-label">金额</label><input class="note-input" id="special-amount" type="number" inputmode="decimal" step="0.01"></div>
+    <div class="form-group" id="special-fee-row"><label class="form-label">手续费（选填）</label><input class="note-input" id="special-fee" type="number" inputmode="decimal" step="0.01" placeholder="0.00"></div>
+    <p id="special-hint" style="font-size:12px;color:var(--text-sub);margin-bottom:12px"></p><div class="form-group"><label class="form-label">备注（选填）</label><input class="note-input" id="special-note"></div><button class="btn-block" onclick="app.saveSpecial()">确认</button></div></div>
     <div class="modal modal-fullscreen" id="stats-modal">
         <div class="modal-content">
 <div class="modal-header">
@@ -1147,7 +1153,7 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
                 this.migrateData();
                 if(this.book==='life') this.checkMonthlyReset();
                 const switcher=document.getElementById('book-switch');switcher.classList.toggle('savings',this.book==='savings');[...switcher.querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(this.book==='savings'?1:0))));
-                document.getElementById('book-total-label').textContent=this.book==='life'?'本月净资产 (元)':'个人存款余额 (元)';
+                document.getElementById('book-total-label').textContent=this.book==='life'?'本月净资产 (元)':'总存款 (元)';
                 this.initUI();
             }
             mountHome() {
@@ -1161,7 +1167,7 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
                 const el=document.getElementById('recent-list'); if(!el)return;el.replaceChildren();
                 const list=[...this.data.transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
                 if(!list.length){const p=document.createElement('div');p.className='recent-empty';p.textContent='还没有记账记录';el.append(p);}
-                list.forEach(t=>{const row=document.createElement('div');row.className='recent-row';const left=document.createElement('div');left.textContent=t.note||t.category;const sub=document.createElement('small');sub.textContent=t.category+' · '+t.account+' · '+new Date(t.date).toLocaleDateString('zh-CN');left.append(sub);const amt=document.createElement('strong');amt.textContent=(t.type==='income'?'+':'−')+Number(t.amount).toFixed(2);row.append(left,amt);row.tabIndex=0;row.setAttribute('role','button');row.onclick=()=>this.showStatsContextMenu(null,t);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click();}};const arrow=document.createElement('i');arrow.className='fa-solid fa-chevron-right recent-arrow';row.append(arrow);el.append(row);});
+                list.forEach(t=>{const row=document.createElement('div');row.className='recent-row';const left=document.createElement('div');left.textContent=t.note||t.category;const sub=document.createElement('small');sub.textContent=t.category+' · '+t.account+(t.type==='transfer'?' → '+t.toAccount+(t.fee?' · 手续费 '+t.fee.toFixed(2):''):'')+' · '+new Date(t.date).toLocaleDateString('zh-CN');left.append(sub);const amt=document.createElement('strong');amt.textContent=(t.type==='transfer'?'↔ ':t.type==='expense'?'−':'+')+Number(t.amount).toFixed(2);row.append(left,amt);row.tabIndex=0;row.setAttribute('role','button');row.onclick=()=>this.showStatsContextMenu(null,t);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click();}};const arrow=document.createElement('i');arrow.className='fa-solid fa-chevron-right recent-arrow';row.append(arrow);el.append(row);});
             }
             checkMonthlyReset() {
                 const now = new Date();
@@ -1308,8 +1314,8 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
                     
                     // 逻辑：如果是今天 且 是支出 且 不包含预支(isDeferred)
                     // (注：预支通常指记在未来，这里默认只统计实际发生的今日支出)
-                    if (tKey === todayKey && t.type === 'expense' && !t.isDeferred) {
-                        todayExpense += parseFloat(t.amount);
+                    if (tKey === todayKey && !t.isDeferred) {
+                        todayExpense += t.type==='expense'?Number(t.amount):t.type==='transfer'?Number(t.fee||0):0;
                     }
                 });
                 document.getElementById('today-expense').innerText = todayExpense.toFixed(2);
@@ -1494,7 +1500,7 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
                 // 修改：值设为空字符串，利用 placeholder 显示 0.00
                 document.getElementById('new-acc-name').value = '';
                 document.getElementById('new-acc-bal').value = ''; 
-                document.getElementById('new-acc-target').value = '';
+                document.getElementById('new-acc-target').value = ''; document.getElementById('new-acc-target').closest('.form-group').style.display=this.book==='savings'?'none':'';
                 document.getElementById('add-account-modal').classList.add('active');
             }
 
@@ -2509,6 +2515,36 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
                 }
             }
 
+            openSpecial(type,old=null){
+                if(this.currentEditId||this.currentEditTransactionId)return this.showAlert('请先完成当前账单编辑');
+                this.specialType=type;this.specialOld=old;
+                const el=id=>document.getElementById('special-'+id), transfer=type==='transfer';
+                el('title').textContent=transfer?'账户间转账':'补记收益';
+                el('from-label').textContent=transfer?'转出账户':'收益账户';
+                el('amount-label').textContent=transfer?'转账金额（到账金额）':'发现新增收益';
+                for(const id of ['from','to']){el(id).replaceChildren();this.data.accounts.forEach(a=>el(id).add(new Option(a.name,a.name)));}
+                el('from').value=old?.account||this.data.defaultAccount||this.data.accounts[0]?.name||'';
+                if(!el('from').value)el('from').selectedIndex=0;
+                el('to').value=old?.toAccount||this.data.accounts.find(a=>a.name!==el('from').value)?.name||'';
+                el('to-row').style.display=el('fee-row').style.display=transfer?'':'none';
+                el('amount').value=old?.amount||'';el('fee').value=old?.fee||'';el('note').value=old?.note||'';
+                el('hint').textContent=transfer?'转出金额 = 到账金额 + 手续费。仅手续费计入支出。':'记录本次发现的累计收益，日期为补记日期，不计入普通收入。';
+                el('modal').classList.add('active');
+            }
+            applySpecial(t,sign){
+                const change=(name,n)=>{const a=this.data.accounts.find(a=>a.name===name);if(a)a.balance=Math.round((Number(a.balance)+n*sign)*100)/100;};
+                if(t.type==='transfer'){change(t.account,-t.amount-(t.fee||0));change(t.toAccount,t.amount);}
+                else change(t.account,t.amount);
+            }
+            saveSpecial(){
+                const el=id=>document.getElementById('special-'+id),type=this.specialType,account=el('from').value,toAccount=el('to').value,amount=Number(el('amount').value),fee=type==='transfer'?Number(el('fee').value||0):0;
+                if(!account||!Number.isFinite(amount)||amount<=0||!Number.isFinite(fee)||fee<0||Math.abs(amount*100-Math.round(amount*100))>1e-6||Math.abs(fee*100-Math.round(fee*100))>1e-6)return this.showAlert('请输入有效金额（最多两位小数）');
+                if(type==='transfer'&&(!toAccount||account===toAccount))return this.showAlert('请选择不同的转出和转入账户');
+                const old=this.specialOld,t={id:old?.id||Date.now()+Math.random(),date:old?.date||new Date().toISOString(),type,account,toAccount:type==='transfer'?toAccount:undefined,amount,fee,category:type==='transfer'?'转账':'收益',note:el('note').value};
+                if(old){this.applySpecial(old,-1);this.data.transactions=this.data.transactions.filter(x=>x.id!==old.id);}
+                this.applySpecial(t,1);this.data.transactions.push(t);this.saveData();this.initUI();this.closeModal('special-modal');
+                if(document.getElementById('stats-modal').classList.contains('active'))this.renderStatsList(document.getElementById('month-selector').value);
+            }
             async saveManualEntry() {
                 document.activeElement?.blur();
                 // 如果是多笔修改，先保存当前数据，然后执行批量保存
@@ -2628,7 +2664,7 @@ renderQuickReplies() {
  const groups=new Map();this.data.quickReplies.forEach(q=>{if(!groups.has(q.category))groups.set(q.category,[]);groups.get(q.category).push(q);});
  if(this.qrFolder&&!groups.has(this.qrFolder))this.qrFolder=null;
  const title=document.createElement('button');title.textContent=this.qrFolder?'‹  '+this.qrFolder+' · '+groups.get(this.qrFolder).length+' 项':'快捷记账';title.style.cssText='font-size:15px;font-weight:650;color:var(--text-main)';title.onclick=()=>{this.qrFolder=null;this.renderQuickReplies();};heading.append(title);
- const add=document.createElement('button');add.textContent='＋';add.setAttribute('aria-label','新建快捷指令');add.onclick=()=>this.openQuickReplyModal();heading.append(add);
+ 
  const tile=(name,sub,icon,folder,click)=>{const b=document.createElement('button');b.type='button';b.className='work-qr'+(folder?' folder':'');const t=document.createElement('span');t.className='tile';t.innerHTML=folder?'<svg width="38" height="38" viewBox="0 0 48 48"><path d="M7 13Q7 10 10 10H20L25 15H38Q41 15 41 18V35Q41 38 38 38H10Q7 38 7 35Z" fill="#C6D9C8" stroke="#779780" stroke-width="1.4"/><path d="M7 21H41V35Q41 38 38 38H10Q7 38 7 35Z" fill="#E8F0E6" stroke="#779780" stroke-width="1.4"/><g fill="#779780"><circle cx="17" cy="29" r="1.8"/><circle cx="24" cy="29" r="1.8"/><circle cx="31" cy="29" r="1.8"/></g></svg>':'<i class="fa-solid '+icon+'"></i>';const n=document.createElement('span');n.className='qr-name';n.textContent=name;const sm=document.createElement('small');sm.textContent=sub;b.append(t,n,sm);b.onclick=click;container.append(b);return b;};
  const single=q=>{let timer,held=false,x,y;const icons={'餐饮':'fa-utensils','交通':'fa-bus','购物':'fa-bag-shopping','娱乐':'fa-gamepad','日用':'fa-basket-shopping','零食':'fa-cookie','医疗':'fa-heart-pulse','红包':'fa-gift'};const b=tile(q.name,'¥'+Number(q.amount).toFixed(2),icons[q.category]||'fa-bolt',false,()=>{if(!held)this.executeQuickReply(q);held=false;});const stop=()=>clearTimeout(timer);b.onpointerdown=e=>{held=false;x=e.clientX;y=e.clientY;timer=setTimeout(()=>{held=true;this.showQRContextMenu(e,q);},650);};b.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>8)stop();};b.onpointerup=stop;b.onpointercancel=stop;b.onpointerleave=stop;b.oncontextmenu=e=>{e.preventDefault();stop();if(!held){held=true;this.showQRContextMenu(e,q);}};};
  if(this.qrFolder)groups.get(this.qrFolder).forEach(single);else groups.forEach((list,name)=>{if(list.length===1)single(list[0]);else tile(name,list.length+' 项','',true,()=>{this.qrFolder=name;this.renderQuickReplies();});});
@@ -2879,7 +2915,7 @@ startQRLongPress(e, qr) {
                         </div>
                     `;
 
-                    if (!isSavings) {
+                    if (!isSavings && this.book !== 'savings') {
                         const targetValue = acc.targetBalance === 0 ? '' : acc.targetBalance;
                         
                         html += `
@@ -2900,7 +2936,7 @@ startQRLongPress(e, qr) {
                     // 所有账户都显示"计入净资产"开关
                     html += `
                         <div class="switch-row">
-                            <span class="switch-desc">计入本月净资产</span>
+                            <span class="switch-desc">${this.book==='savings'?'计入总存款':'计入本月净资产'}</span>
                             <label class="switch">
                                 <input type="checkbox" ${acc.includeInAssets ? 'checked' : ''} onchange="app.updateAccData(${index}, 'includeInAssets', this.checked)">
                                 <span class="slider"></span>
@@ -2921,7 +2957,7 @@ startQRLongPress(e, qr) {
                     <div class="acc-header">
                         <span class="acc-name" style="color:var(--primary-dark)"><i class="fa-solid fa-floppy-disk"></i> 数据备份与恢复</span>
                     </div>
-                    <p style="font-size:12px; color:var(--text-sub); margin-bottom:15px;">APP环境下推荐使用“复制数据”进行备份。</p>
+                    <p style="font-size:12px; color:var(--text-sub); margin-bottom:15px;">复制或下载均包含生活费与个人存款两个账本。旧版单账本备份可恢复到当前账本。</p>
                     <div style="display:flex; gap:10px; flex-direction:column;">
                         <button class="btn-dialog btn-dialog-confirm" onclick="app.exportDataCopy()">
                             <i class="fa-regular fa-copy"></i> 复制所有数据 (推荐)
@@ -3008,14 +3044,14 @@ startQRLongPress(e, qr) {
                         
                         // 支出显示正常数字，收入显示 (CREDIT) 或负号，为了像小票，我们只累加“消费”
                         let priceStr = t.amount.toFixed(2);
-                        if (t.type === 'income') {
+                        if(t.type==='transfer'){priceStr='↔ '+priceStr;totalExpense+=Number(t.fee||0);}else if (t.type === 'income'||t.type==='yield') {
                             priceStr = `+${priceStr}`; // 收入
                         } else {
                             totalExpense += t.amount;
                         }
                         
                         // 截断过长的备注或分类
-                        let name = t.note || t.category;
+                        let name = t.note || t.category;if(t.type==='transfer')name+=' '+t.account+' → '+t.toAccount+(t.fee?' (手续费 '+t.fee.toFixed(2)+')':'');
                         
                         row.innerHTML = `
                             <span class="receipt-name">${name}</span>
@@ -3196,13 +3232,14 @@ renderStatsList(monthKey) {
     // - 包含上月预支（本月要实际付的）
     // - 排除本月新标记的预支（那些记到下月才付）
     const totalExpense = displayList
-        .filter(t => t.type === 'expense' && (!t.isDeferred || prevMonthDeferredIds.has(t.id)))
-        .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+        .filter(t => !t.isDeferred || prevMonthDeferredIds.has(t.id))
+        .reduce((sum,t)=>sum+(t.type==='expense'?Number(t.amount):t.type==='transfer'?Number(t.fee||0):0),0);
     const totalIncome = displayList
         .filter(t => t.type === 'income' && (!t.isDeferred || prevMonthDeferredIds.has(t.id)))
         .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
     // 本月预支：只统计当月自己标记的预支（不含上月带过来的）
+    const totalYield=displayList.filter(t=>t.type==='yield').reduce((s,t)=>s+Number(t.amount),0);
     const totalDeferred = displayList
         .filter(t => t.isDeferred === true && !prevMonthDeferredIds.has(t.id))
         .reduce((sum, t) => sum + parseFloat(t.amount), 0);
@@ -3220,8 +3257,8 @@ renderStatsList(monthKey) {
         </div>
         
         <div style="width:100%; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px;">
-            <span style="font-size:13px; color:var(--text-sub);">本月预支 (记下月账)</span>
-            <span style="font-size:16px; font-weight:bold; color:var(--warn-color);">${totalDeferred.toFixed(2)}</span>
+            <span style="font-size:13px; color:var(--text-sub);">${this.book==='savings'?'本月补记收益':'本月预支 (记下月账)'}</span>
+            <span style="font-size:16px; font-weight:bold; color:var(--warn-color);">${(this.book==='savings'?totalYield:totalDeferred).toFixed(2)}</span>
             <i class="fa-regular fa-circle-question" style="color:var(--text-sub); font-size:14px; cursor:pointer;" onclick="app.showDeferredDetails('${monthKey}')"></i>
         </div>
     `;
@@ -3279,11 +3316,11 @@ renderStatsList(monthKey) {
 
             div.innerHTML = `
                 <div class="stat-left">
-                    <div class="stat-cat">${t.category} ${deferredBadge} <span style="font-weight:normal;font-size:12px;color:#999">(${t.account})</span></div>
-                    <div class="stat-note">${t.note || ''}</div>
+                    <div class="stat-cat">${t.category} ${deferredBadge} <span style="font-weight:normal;font-size:12px;color:#999">(${t.account}${t.type==='transfer'?' → '+t.toAccount:''})</span></div>
+                    <div class="stat-note">${t.note || ''}${t.type==='transfer'&&t.fee?' · 手续费 '+t.fee.toFixed(2):''}</div>
                 </div>
                 <div class="stat-right">
-                    <div class="stat-amt ${t.type==='expense'?'expense-amt':'income-amt'}">${t.type==='expense'?'-':'+'}${t.amount.toFixed(2)}</div>
+                    <div class="stat-amt ${t.type==='expense'?'expense-amt':'income-amt'}">${t.type==='transfer'?'↔ ':t.type==='expense'?'-':'+'}${t.amount.toFixed(2)}</div>
                     <div class="stat-date">${timeStr}</div>
                 </div>
             `;
@@ -3391,7 +3428,12 @@ renderStatsList(monthKey) {
 
             async showStatsContextMenu(event, transaction) {
                 const transactionId = transaction.id;
-
+                if(['transfer','yield'].includes(transaction.type)){
+                    const action=await this.showDialog({title:transaction.category,message:'请选择操作：',extraButtons:[{text:'删除',action:'delete',className:'btn-dialog-delete'}],cancelText:'取消',confirmText:'编辑'});
+                    if(action===true)this.openSpecial(transaction.type,transaction);
+                    if(action==='delete'&&await this.showConfirm('删除记录并恢复相关账户余额？',true)){this.applySpecial(transaction,-1);this.data.transactions=this.data.transactions.filter(t=>t.id!==transaction.id);this.saveData();this.initUI();if(document.getElementById('stats-modal').classList.contains('active'))this.renderStatsList(document.getElementById('month-selector').value);}
+                    return;
+                }
                 const action = await this.showDialog({
                     title: `账单操作: ${transaction.category}`,
                     message: "请选择操作：",
@@ -4055,8 +4097,12 @@ tooltip: {
             // --- 新增：数据导出与导入功能 ---
 
             // 方式一：复制数据到剪贴板 (APK首选)
+            fullBackup() {
+                this.saveData();
+                return {format:'rainy-full-backup',version:2,books:{life:JSON.parse(localStorage.getItem('rainy_data')||'null'),savings:JSON.parse(localStorage.getItem('rainy_savings_data')||'null')}};
+            }
             async exportDataCopy() {
-                const dataStr = JSON.stringify(this.data);
+                const dataStr = JSON.stringify(this.fullBackup());
                 try {
                     // 尝试使用现代 API
                     await navigator.clipboard.writeText(dataStr);
@@ -4068,7 +4114,7 @@ tooltip: {
                     document.body.appendChild(textArea);
                     textArea.select();
                     try {
-                        document.execCommand('copy');
+                        if(!document.execCommand('copy')) throw new Error('copy failed');
                         this.showAlert("✅ 数据已复制到剪贴板！");
                     } catch (e) {
                         this.showAlert("❌ 复制失败，请手动截图或尝试“下载文件”。");
@@ -4079,7 +4125,7 @@ tooltip: {
 
             // 方式二：下载 JSON 文件 (浏览器首选)
             exportDataFile() {
-                const dataStr = JSON.stringify(this.data, null, 2); // 美化一下格式
+                const dataStr = JSON.stringify(this.fullBackup(), null, 2); // 美化一下格式
                 const blob = new Blob([dataStr], { type: "application/json" });
                 const url = URL.createObjectURL(blob);
                 
@@ -4100,7 +4146,7 @@ tooltip: {
             async triggerImport() {
                 const result = await this.showDialog({
                     title: "恢复数据",
-                    message: "请将备份的数据（一串很长的代码）粘贴到下方输入框中。\n⚠️ 注意：这将覆盖当前所有数据！",
+                    message: "请将备份的数据（一串很长的代码）粘贴到下方输入框中。\n⚠️ 注意：完整备份将覆盖两个账本；旧版备份仅覆盖当前账本！",
                     hasInput: true,
                     confirmText: "确认恢复",
                     cancelText: "取消",
@@ -4145,6 +4191,14 @@ tooltip: {
                         }
                     }
                     
+                    if(parsedData.format==='rainy-full-backup'){
+                        const books=parsedData.books;
+                        if(!books || !['life','savings'].every(k=>Object.prototype.hasOwnProperty.call(books,k)&&(books[k]===null||(Array.isArray(books[k].accounts)&&Array.isArray(books[k].transactions)))))throw Error('备份不完整');
+                        const keys=['rainy_data','rainy_savings_data'], old=keys.map(k=>localStorage.getItem(k));
+                        try{['life','savings'].forEach((k,i)=>books[k]===null?localStorage.removeItem(keys[i]):localStorage.setItem(keys[i],JSON.stringify(books[k])));}
+                        catch(e){keys.forEach((k,i)=>old[i]===null?localStorage.removeItem(k):localStorage.setItem(k,old[i]));throw e;}
+                        this.showAlert('两个账本已恢复，页面将刷新。').then(()=>location.reload());return;
+                    }
                     // 5. 数据校验
                     if (!parsedData.accounts || !parsedData.transactions) {
                         throw new Error("数据格式不正确，缺少账户或账单信息。");
