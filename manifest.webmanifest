@@ -9,10 +9,16 @@
   "theme_color": "#7FB096",
   "icons": [
     {
-      "src": "/icon.svg?v=3",
+      "src": "/icon.svg?v=4",
       "sizes": "512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg?v=4",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
