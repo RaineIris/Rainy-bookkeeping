@@ -675,6 +675,23 @@ body>header .add-account-box{height:30px}
 .recent-row:active{background:#f0f6f1}
 @media(max-width:340px){body>header{padding-left:12px;padding-right:12px}#workbench{padding-left:10px;padding-right:10px}.work-entry #home-form{padding:9px}.work-entry .chip{padding:5px 8px}}
 @media(prefers-reduced-motion:reduce){.book-switch:before{transition:none}}
+/* Relaxed mobile layout */
+body>header{padding: max(12px,env(safe-area-inset-top)) 20px 12px;border-bottom-left-radius:26px;border-bottom-right-radius:26px}
+body>header .header-top{margin-bottom:6px!important}
+body>header .total-amount{font-size:34px}
+body>header .total-label{font-size:13px;margin-bottom:4px}
+body>header .stats-btn{width:44px;height:44px;font-size:22px;border-radius:14px}
+body>header .header-stats-row{margin:7px 0!important}
+body>header .stat-pill{padding:6px 12px;font-size:14px}
+body>header .accounts-scroll{min-height:44px;gap:10px}
+body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
+.book-switch{margin-bottom:8px}.book-switch button{padding:7px 12px;font-size:13px}
+#workbench{padding:16px 16px max(24px,env(safe-area-inset-bottom));gap:22px}
+.work-title{font-size:16px;margin-bottom:10px}
+#quick-reply-area{height:88px;min-height:88px;gap:9px}
+.work-qr{min-width:70px;gap:4px}.work-qr .tile{width:44px;height:44px;border-radius:13px;font-size:20px}.work-qr .qr-name{font-size:13px}.work-qr small{font-size:11px}
+.work-entry #home-form{padding:16px;border-radius:20px}.work-entry .form-group{margin-bottom:14px}.work-entry .form-label{font-size:13px;margin-bottom:7px}.work-entry .amount-input{font-size:30px;padding:5px 0}.work-entry .chips{gap:7px}.work-entry .chip{padding:8px 12px;font-size:13px}.work-entry .note-input{padding:11px 12px;font-size:14px}.work-entry .btn-block{padding:13px;font-size:15px}
+
 </style>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
