@@ -630,6 +630,47 @@ input, textarea {
 .work-entry #home-form{background:white;border-radius:18px;padding:17px;box-shadow:0 3px 14px #7fb09612}.work-entry .amount-input{font-size:30px}.work-entry .form-group{margin-bottom:14px}.work-entry .btn-block{margin-top:8px}.work-recent #recent-list{background:white;border-radius:15px;padding:0 14px}.recent-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid #edf2ee;cursor:pointer}.recent-row:last-child{border:0}.recent-row small{display:block;color:var(--text-sub);margin-top:4px;font-size:11px}.recent-empty{padding:18px 0;color:var(--text-sub);font-size:13px;text-align:center}
 @keyframes qr-enter{from{opacity:.3;transform:translateX(7px)}to{opacity:1;transform:none}}.work-qr{animation:qr-enter .18s ease-out}
 @media(prefers-reduced-motion:reduce){.work-qr{animation:none}}
+
+/* Compact mobile workbench; scope changes to the home page. */
+body>header{padding: max(10px,env(safe-area-inset-top)) 16px 7px;border-bottom-left-radius:20px;border-bottom-right-radius:20px}
+body>header .header-top{margin-bottom:2px!important}
+body>header .total-amount{font-size:28px;line-height:1.15}
+body>header .total-label{font-size:11px;margin-bottom:2px}
+body>header .stats-btn{width:36px;height:36px;font-size:19px;border-radius:11px}
+body>header .header-stats-row{margin:4px 0!important;padding:0!important}
+body>header .stat-pill{padding:4px 10px;font-size:12px}
+body>header .accounts-scroll{min-height:36px;padding:3px 1px;gap:7px}
+body>header .account-badge{padding:5px 9px;font-size:12px;border-radius:9px}
+body>header .add-account-box{height:30px}
+.book-switch{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;isolation:isolate;background:#e8f0ea;border-radius:10px;padding:3px;margin:0 0 5px;gap:0}
+.book-switch:before{content:'';position:absolute;z-index:-1;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:7px;background:white;box-shadow:0 1px 5px #42654d18;transition:transform .2s ease}
+.book-switch.savings:before{transform:translateX(100%)}
+.book-switch button{border:0;background:transparent;padding:5px 11px;font-size:12px;line-height:16px;color:var(--text-sub);white-space:nowrap;cursor:pointer}
+.book-switch button[aria-pressed=true]{color:var(--primary-dark);font-weight:650}
+#workbench{padding:10px 14px max(16px,env(safe-area-inset-bottom));gap:10px;min-width:0;overscroll-behavior-y:contain}
+#workbench>section{min-width:0;flex-shrink:0}
+.work-title{font-size:14px;margin-bottom:6px;min-height:22px}
+#quick-reply-area{justify-content:flex-start;align-items:stretch;width:100%;max-width:100%;height:76px;min-height:76px;gap:7px;padding:2px 2px 5px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
+#quick-reply-area::-webkit-scrollbar{display:none}
+.work-qr{flex:0 0 auto;width:max-content;min-width:64px;max-width:none;gap:2px;padding:0 7px 2px;touch-action:pan-x;white-space:nowrap}
+.work-qr .tile{width:36px;height:36px;border-radius:10px;font-size:17px}
+.work-qr .tile svg{width:28px;height:28px}
+.work-qr .qr-name{max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;font-size:12px;line-height:16px}
+.work-qr small{font-size:10px;line-height:12px}
+.work-entry #home-form{padding:11px 13px;border-radius:14px}
+.work-entry .form-group{margin-bottom:8px}
+.work-entry .form-label{margin-bottom:4px;font-size:12px}
+.work-entry .amount-input{font-size:25px;padding:2px 0}
+.work-entry .chips{gap:5px}
+.work-entry .chip{padding:5px 10px;font-size:12px}
+.work-entry .note-input{padding:7px 10px;font-size:13px}
+.work-entry .btn-block{margin-top:4px;padding:10px;font-size:14px}
+.recent-row{gap:9px;touch-action:manipulation;min-height:48px}
+.recent-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.recent-row strong{white-space:nowrap}.recent-arrow{font-size:11px;color:var(--text-sub)}
+.recent-row:active{background:#f0f6f1}
+@media(max-width:340px){body>header{padding-left:12px;padding-right:12px}#workbench{padding-left:10px;padding-right:10px}.work-entry #home-form{padding:9px}.work-entry .chip{padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){.book-switch:before{transition:none}}
 </style>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -640,7 +681,7 @@ input, textarea {
 
     <header>
         <div class="header-top" style="margin-bottom: 5px;"> <div style="flex:1">
-                <button class="book-switch" id="book-switch" onclick="app.switchBook()">生活费 <i class="fa-solid fa-chevron-down"></i></button><div class="total-label" id="book-total-label">本月净资产 (元)</div>
+                <div class="book-switch" id="book-switch" role="group" aria-label="账本"><button type="button" aria-pressed="true" onclick="app.switchBook('life')">生活费</button><button type="button" aria-pressed="false" onclick="app.switchBook('savings')">个人存款</button></div><div class="total-label" id="book-total-label">本月净资产 (元)</div>
                 <div style="display:flex; align-items:center;">
                     <div class="total-amount" id="total-assets">0.00</div>
                     <i class="fa-solid fa-gear settings-btn" onclick="app.openSettingsModal()"></i>
@@ -969,10 +1010,7 @@ input, textarea {
                     
                     // 绑定事件以便在 Modal 关闭后清理状态
                     document.getElementById('entry-modal').addEventListener('click', (e) => {
-                         if (e.target.id === 'entry-modal') {
-                             this.currentMultiEditData = null;
-                             this.currentMultiEditIndex = 0;
-                         }
+                         if (e.target.id === 'entry-modal') this.closeModal('entry-modal');
                     });
                 } catch (e) {
                     console.error("初始化数据失败:", e);
@@ -1076,17 +1114,18 @@ input, textarea {
             }
 
             bookKey() { return this.book === 'savings' ? 'rainy_savings_data' : 'rainy_data'; }
-            switchBook() {
+            switchBook(target) {
+                if(target===this.book)return;
                 document.activeElement?.blur();
                 this.saveData();
-                this.book = this.book === 'life' ? 'savings' : 'life';
+                this.book = target || (this.book === 'life' ? 'savings' : 'life');
                 const saved = localStorage.getItem(this.bookKey());
                 this.data = saved ? JSON.parse(saved) : (this.book === 'savings' ? {accounts:['微信','支付宝','银行卡'].map(name=>({name,balance:0,targetBalance:0,autoReset:false,includeInAssets:true})),defaultAccount:'微信'} : {});
                 this.qrFolder = null;
                 this.categoryMemory = {expense:null,income:null};
                 this.migrateData();
                 if(this.book==='life') this.checkMonthlyReset();
-                document.getElementById('book-switch').innerHTML=(this.book==='life'?'生活费':'个人存款')+' <i class="fa-solid fa-chevron-down"></i>';
+                const switcher=document.getElementById('book-switch');switcher.classList.toggle('savings',this.book==='savings');[...switcher.querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(this.book==='savings'?1:0))));
                 document.getElementById('book-total-label').textContent=this.book==='life'?'本月净资产 (元)':'个人存款余额 (元)';
                 this.initUI();
             }
@@ -1101,7 +1140,7 @@ input, textarea {
                 const el=document.getElementById('recent-list'); if(!el)return;el.replaceChildren();
                 const list=[...this.data.transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
                 if(!list.length){const p=document.createElement('div');p.className='recent-empty';p.textContent='还没有记账记录';el.append(p);}
-                list.forEach(t=>{const row=document.createElement('div');row.className='recent-row';const left=document.createElement('div');left.textContent=t.note||t.category;const sub=document.createElement('small');sub.textContent=t.category+' · '+t.account+' · '+new Date(t.date).toLocaleDateString('zh-CN');left.append(sub);const amt=document.createElement('strong');amt.textContent=(t.type==='income'?'+':'−')+Number(t.amount).toFixed(2);row.append(left,amt);row.onclick=()=>this.openTransactionEditModal(t.id);el.append(row);});
+                list.forEach(t=>{const row=document.createElement('div');row.className='recent-row';const left=document.createElement('div');left.textContent=t.note||t.category;const sub=document.createElement('small');sub.textContent=t.category+' · '+t.account+' · '+new Date(t.date).toLocaleDateString('zh-CN');left.append(sub);const amt=document.createElement('strong');amt.textContent=(t.type==='income'?'+':'−')+Number(t.amount).toFixed(2);row.append(left,amt);row.tabIndex=0;row.setAttribute('role','button');row.onclick=()=>this.showStatsContextMenu(null,t);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click();}};const arrow=document.createElement('i');arrow.className='fa-solid fa-chevron-right recent-arrow';row.append(arrow);el.append(row);});
             }
             checkMonthlyReset() {
                 const now = new Date();
@@ -2043,6 +2082,7 @@ input, textarea {
             
             openManualModal(editMsgId = null) {
                 const modal = document.getElementById('entry-modal');
+                document.activeElement?.blur();
                 const navControls = document.getElementById('entry-nav-controls');
                 modal.querySelector('.modal-content').appendChild(document.getElementById('entry-fields'));
                 
@@ -3350,7 +3390,8 @@ renderStatsList(monthKey) {
                     if (confirmed) {
                         this.deleteTransaction(transactionId, transaction.account, transaction.amount, transaction.type, transaction.noBalanceUpdate);
                         // 重新渲染当前月份的列表
-                        this.renderStatsList(document.getElementById('month-selector').value); 
+                        this.renderRecent();
+                        if(document.getElementById('stats-modal').classList.contains('active')) this.renderStatsList(document.getElementById('month-selector').value); 
                     }
                 }
             }
@@ -4116,11 +4157,7 @@ tooltip: {
                     this.resetChartContainers();
                 }
                 
-                this.currentEditId = null; 
-                this.currentEditTransactionId = null; 
-                this.currentMultiEditData = null; // 清理多笔修改状态
-                this.currentMultiEditIndex = 0;
-                this.isDeletingCategory = false;
+                if(id==='entry-modal'){this.currentEditId = null; this.currentEditTransactionId = null; this.currentMultiEditData = null; this.currentMultiEditIndex = 0; this.isDeletingCategory = false;}
             }
         }
 
