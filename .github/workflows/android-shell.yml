@@ -36,6 +36,15 @@ jobs:
           out=Path('android/app/src/main/res/drawable-nodpi');out.mkdir(exist_ok=True)
           im.resize((512,512),Image.Resampling.LANCZOS).save(out/'rainy_icon.png')
           PY
+      - name: Restore permanent signing key
+        env:
+          RAINY_KEYSTORE: ${{ secrets.RAINY_KEYSTORE }}
+        run: |
+          test -n "$RAINY_KEYSTORE" || { echo "Missing RAINY_KEYSTORE repository secret"; exit 1; }
+          mkdir -p "$HOME/.android"
+          printf '%s' "$RAINY_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
       - run: gradle -p android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
