@@ -727,7 +727,7 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
 #special-modal .special-card{border-radius:16px;background:#fffefa}.special-amount{background:linear-gradient(120deg,#35594a,#203b30);color:#c3d0c3;border-radius:10px}.special-number input{font-family:Georgia,serif;color:#f6f2e6;font-weight:400}.special-number input::placeholder{color:#d4dfd4}.special-accounts{border-radius:9px;border-color:#dce2d8}.special-heading .money-icon{background:#e5ebdf;border-radius:8px;color:#35594a}.special-card .btn-block{border-radius:9px}
 .stat-item{border-radius:8px;background:#fafaf5;border:1px solid #e5e8df;box-shadow:none}.stat-amt,.receipt-total{font-family:Georgia,serif;font-variant-numeric:tabular-nums}.receipt-paper{background:#fffefa}.receipt-divider{border-color:#a2aa99}
 @media(max-width:340px){body>header{padding-left:12px!important;padding-right:12px!important}.asset-card{padding:12px}.asset-card .total-amount{font-size:31px}.money-actions button{padding:8px 5px}}
-</style></head>
+</style><style>#category-chips .chip{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}</style></head>
 <body>
 
     <header>
@@ -2344,6 +2344,8 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
                     const chip = document.createElement('div');
                     chip.className = `chip ${cat === activeCat ? 'active' : ''}`;
                     chip.innerText = cat;
+                    chip.addEventListener('pointerdown',()=>{const focused=document.activeElement;if(focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement)focused.blur();},{passive:true});
+                    chip.addEventListener('touchcancel',this.cancelCategoryLongPress,false);
                     
                     const canDelete = isCustom || isDefault; // 现在默认分类也可以被删除
                     
@@ -2374,6 +2376,7 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
                         chip.onclick = (e) => { e.stopPropagation(); }; // 删除模式下点击无效
                     } else {
                         chip.onclick = () => {
+                            document.activeElement?.blur();
                             if(this.isDeletingCategory) return; // 退出删除模式前，点击无效
                             Array.from(container.children).forEach(c => c.classList.remove('active'));
                             chip.classList.add('active');
@@ -2453,8 +2456,6 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
                     if (deltaX > maxMovement || deltaY > maxMovement) {
                         this.cancelCategoryLongPress();
                         e.currentTarget.removeEventListener('touchmove', this.checkCategoryMovement);
-                    } else {
-                        e.preventDefault(); 
                     }
                 }
             }
