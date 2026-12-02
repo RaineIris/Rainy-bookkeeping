@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Rainy记账</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
         :root {
@@ -114,15 +115,17 @@
         .avatar {
             width: 38px; height: 38px; border-radius: 50%; 
             display: flex; align-items: center; justify-content: center;
-            font-size: 18px; margin: 0 10px; flex-shrink: 0;
+            font-size: 18px; flex-shrink: 0;
         }
-        .msg.user .avatar { background: var(--primary); color: white; }
-        .msg.ai .avatar { background: white; color: var(--primary); border: 1px solid #E0EBE4; }
+        /* 头像贴边：外侧(靠屏幕边缘的一侧)不再额外加10px，和容器自身的20px padding对齐即可；
+           内侧(靠气泡的一侧)保留间距，气泡和头像之间仍有呼吸空间 */
+        .msg.ai .avatar { margin: 0 8px 0 0; background: white; color: var(--primary); border: 1px solid #E0EBE4; }
+        .msg.user .avatar { margin: 0 0 0 8px; background: var(--primary); color: white; }
 
         .bubble {
             padding: 14px 18px; border-radius: 20px; font-size: 15px; line-height: 1.5;
             position: relative; box-shadow: 0 2px 8px rgba(0,0,0,0.03); word-wrap: break-word;
-            white-space: pre-wrap; 
+            white-space: pre-wrap; min-width: 0; overflow-wrap: anywhere;
             touch-action: pan-y; /* 允许垂直滑动，阻止长按计时器阻止默认行为 */
         }
         .msg.user .bubble { background: var(--primary); color: white; border-top-right-radius: 4px; }
@@ -147,7 +150,7 @@
 
         /* Bill Card */
         .bill-card {
-            background: #FAFCFB; border-radius: 16px; padding: 16px; width: 250px;
+            background: #FAFCFB; border-radius: 16px; padding: 16px; width: 250px; max-width: 100%;
             margin-top: 10px; border: 1px solid var(--secondary);
             box-shadow: 0 4px 12px rgba(0,0,0,0.04);
         }
@@ -359,7 +362,20 @@
             background-position: right 10px center;
             background-size: 15px;
         }
+    
+#stats-account-selector {
+    border: 1px solid #EEE;
+    padding: 4px 8px; 
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--text-sub);
+    background: #FAFCFB;
+    margin-left: 10px;
+    outline: none;
+    font-weight: bold;
+}
         
+                
         /* 账单明细顶部统计 */
         .stats-summary {
             display: flex; gap: 10px; margin-bottom: 20px;
@@ -476,13 +492,139 @@
         .typing-dot:nth-child(1) { animation-delay: -0.32s; }
         .typing-dot:nth-child(2) { animation-delay: -0.16s; }
         @keyframes typing { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+/* --- 禁止长按选中文本 (去除蓝框和系统菜单) --- */
+.bubble, 
+.chip, 
+.qr-chip, 
+.stat-item, 
+.account-badge,
+.add-account-box,
+.btn-mini,
+.total-amount {
+    -webkit-user-select: none;       /* Chrome/Safari/Opera */
+    -moz-user-select: none;          /* Firefox */
+    -ms-user-select: none;           /* Internet Explorer/Edge */
+    user-select: none;               /* Standard */
+    -webkit-touch-callout: none;     /* 禁止 iOS 长按弹出系统菜单 */
+}
+
+/* --- 新增：首页今日统计样式 --- */
+.header-stats-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px; /* 距离大数字的间距 */
+    margin-bottom: 15px; /* 距离账户列表的间距 */
+}
+
+.stat-pill {
+    background: rgba(255, 255, 255, 0.6); /* 半透明背景 */
+    padding: 6px 12px;
+    border-radius: 20px;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 13px;
+    border: 1px solid rgba(127, 176, 150, 0.1);
+}
+
+.stat-pill .label { color: var(--text-sub); }
+.stat-pill .value { font-weight: bold; font-family: sans-serif; color: var(--text-main); }
+.stat-pill .value.has-expense { color: var(--text-main); } /* 有支出时显示的颜色 */
+
+
+/* 确保输入框内的文字依然可以被选中和编辑 */
+input, textarea {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default !important;
+}
+
+/* 分类筛选滚动条隐藏 */
+#stats-category-filter-wrapper::-webkit-scrollbar { display: none; }
+
+/* --- 购物小票弹窗样式 --- */
+.receipt-wrapper {
+    width: 300px;
+    background: transparent;
+    filter: drop-shadow(0 5px 15px rgba(0,0,0,0.1)); /* 给整个形状加阴影 */
+    position: relative;
+    padding-bottom: 10px; /* 给锯齿留位置 */
+}
+
+.receipt-paper {
+    background: #FFF;
+    width: 100%;
+    padding: 20px 20px 30px 20px;
+    position: relative;
+    font-family: 'Courier New', 'Courier', monospace; /* 使用等宽字体模拟打印机 */
+    color: #333;
+    /* 顶部圆角 */
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+}
+
+/* 底部锯齿效果 (纯CSS实现) */
+.receipt-paper::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -10px;
+    width: 100%;
+    height: 10px;
+    background-color: #FFF;
+    /* 利用径向渐变制作锯齿 */
+    -webkit-mask-image: radial-gradient(circle at 10px 14px, transparent 10px, black 11px);
+    -webkit-mask-size: 20px 20px;
+    -webkit-mask-repeat: repeat-x;
+    mask-image: radial-gradient(circle at 10px 14px, transparent 10px, black 11px);
+    mask-size: 20px 20px;
+    mask-repeat: repeat-x;
+}
+
+.receipt-header {
+    text-align: center;
+    border-bottom: 2px dashed #333;
+    padding-bottom: 15px;
+    margin-bottom: 15px;
+}
+.receipt-title { font-size: 18px; font-weight: 900; letter-spacing: 2px; margin-bottom: 5px; }
+.receipt-date { font-size: 12px; color: #666; }
+
+.receipt-body { margin-bottom: 15px; min-height: 50px; max-height: 300px; overflow-y: auto; }
+.receipt-row {
+    display: flex; justify-content: space-between;
+    font-size: 13px; margin-bottom: 8px; line-height: 1.4;
+}
+.receipt-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-right: 10px; }
+.receipt-price { font-weight: bold; }
+
+.receipt-divider { border-top: 2px dashed #333; margin: 10px 0; }
+
+.receipt-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 5px; }
+.receipt-total-label { font-size: 12px; font-weight: bold; }
+.receipt-total { font-size: 24px; font-weight: 900; }
+
+.receipt-actions { 
+    margin-top: 25px; text-align: center; 
+}
+.btn-close-receipt {
+    background: #333; color: white; border: none; 
+    padding: 8px 25px; border-radius: 20px; 
+    font-size: 12px; cursor: pointer; font-weight: bold;
+}
+
+/* 给胶囊添加点击手型 */
+.stat-pill { cursor: pointer; transition: transform 0.1s; }
+.stat-pill:active { transform: scale(0.95); background: rgba(255,255,255,0.8); }
+
+        
     </style>
 </head>
 <body>
 
     <header>
-        <div class="header-top">
-            <div style="flex:1">
+        <div class="header-top" style="margin-bottom: 5px;"> <div style="flex:1">
                 <div class="total-label">本月净资产 (元)</div>
                 <div style="display:flex; align-items:center;">
                     <div class="total-amount" id="total-assets">0.00</div>
@@ -494,9 +636,19 @@
             </div>
         </div>
         
+        <div class="header-stats-row">
+            <div class="stat-pill" onclick="app.openTodayReceipt()">
+                <span class="label">今日支出</span>
+                <span class="value" id="today-expense">0.00</span>
+                <i class="fa-solid fa-chevron-right" style="font-size: 10px; color: var(--text-sub); margin-left: 2px;"></i>
+            </div>
+        </div>
+
+        
         <div class="accounts-scroll" id="accounts-list">
             </div>
     </header>
+
 
     <div id="chat-container"></div>
 
@@ -527,8 +679,8 @@
             </div>
             <div class="form-group">
                 <div class="chips" id="type-select">
-                    <div class="chip active" data-type="expense" onclick="app.setFormType('expense')">支出</div>
-                    <div class="chip" data-type="income" onclick="app.setFormType('income')">收入</div>
+                    <div class="chip active" data-type="expense" onclick="app.setFormType('expense', app.categoryMemory.expense)">支出</div>
+                    <div class="chip" data-type="income" onclick="app.setFormType('income', app.categoryMemory.income)">收入</div>
                 </div>
             </div>
             <div class="form-group"><label class="form-label">金额</label><input type="number" class="amount-input" id="form-amount" placeholder="0.00"></div>
@@ -537,27 +689,47 @@
             <div class="form-group">
                 <label class="form-label">记账选项</label>
                 <div class="chips" id="option-balance">
-                    <div class="chip active" data-value="true" onclick="app.toggleChip(this, true, 'option-balance')">扣减/增加余额</div>
-                    <div class="chip" data-value="false" onclick="app.toggleChip(this, true, 'option-balance')">仅记账(不扣余额)</div>
+                    <div class="chip active" data-value="normal" onclick="app.toggleChip(this, true, 'option-balance')">扣减/增加余额</div>
+                    <div class="chip" data-value="none" onclick="app.toggleChip(this, true, 'option-balance')">不扣余额</div>
+                    <div class="chip" data-value="deferred" onclick="app.toggleChip(this, true, 'option-balance')">
+                        <i class="fa-solid fa-clock-rotate-left"></i> 记到下月
+                    </div>
                 </div>
-            </div>
-            <div class="form-group"><label class="form-label">备注</label><input type="text" class="note-input" id="form-note" placeholder="写点什么..."></div>
+
+            </div> <div class="form-group"><label class="form-label">备注</label><input type="text" class="note-input" id="form-note" placeholder="写点什么..."></div>
             <button class="btn-block" onclick="app.saveManualEntry()">确认记账</button>
         </div>
     </div>
 
+
     <div class="modal modal-fullscreen" id="stats-modal">
         <div class="modal-content">
-            <div class="modal-header">
-                <span style="display: flex; align-items: center;">
-                    <span class="modal-title">账单明细</span>
-                    <i class="fa-solid fa-chart-pie settings-btn" style="color: var(--primary-dark);" onclick="app.openChartModal()"></i>
-                </span>
-                <span class="close-btn" onclick="app.closeModal('stats-modal')"><i class="fa-solid fa-xmark"></i></span>
-            </div>
+<div class="modal-header">
+    <span style="display: flex; align-items: center;">
+        <span class="modal-title">账单明细</span>
+        <i class="fa-solid fa-chart-pie settings-btn" style="color: var(--primary-dark);" onclick="app.openChartModal()"></i>
+        <select id="stats-account-selector" onchange="app.renderStatsList(document.getElementById('month-selector').value)">
+            <option value="all">全部账户</option>
+        </select>
+    </span>
+    <span class="close-btn" onclick="app.closeModal('stats-modal')"><i class="fa-solid fa-xmark"></i></span>
+</div>
+
             <div class="stats-month-selector">
                 <span class="modal-title" id="stats-title-month"></span>
                 <select id="month-selector" onchange="app.renderStatsList(this.value)"></select>
+            </div>
+
+            <!-- 搜索栏 -->
+            <div style="margin-bottom: 12px;">
+                <input type="text" id="stats-search-input" placeholder="搜索金额或备注..." 
+                    style="width:100%; padding:10px 16px; border-radius:12px; border:1px solid #E0EBE4; font-size:14px; background:#F8FAF9; color:var(--text-main);"
+                    oninput="app.renderStatsList(document.getElementById('month-selector').value)">
+            </div>
+
+            <!-- 分类筛选 -->
+            <div style="margin-bottom: 12px; overflow-x:auto; scrollbar-width:none;" id="stats-category-filter-wrapper">
+                <div id="stats-category-filter" style="display:flex; gap:8px; flex-wrap:nowrap; padding:2px 0;"></div>
             </div>
             
             <div class="stats-summary" id="stats-summary-container">
@@ -570,30 +742,49 @@
     <div class="modal modal-fullscreen" id="chart-modal">
         <div class="modal-content">
             <div class="modal-header">
-                <span class="modal-title" id="chart-title">本月分类占比</span>
+                <span class="modal-title" id="chart-title">收支统计</span>
                 <span class="close-btn" onclick="app.closeModal('chart-modal')"><i class="fa-solid fa-xmark"></i></span>
             </div>
             
-            <div style="flex: 1; overflow-y: auto;">
+            <div style="flex: 1; overflow-y: auto; padding-right: 5px;">
+                
                 <div class="chart-container-wrapper">
-                    <div class="chart-title">支出分类占比</div>
-                    <div id="expense-chart-container" style="max-height: 400px;">
+                    <div class="chart-title">近6个月收支趋势</div>
+                    <div id="trend-chart-container" style="height: 220px; position: relative;">
+                        <canvas id="trend-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container-wrapper">
+                    <div class="chart-title">本月支出占比</div>
+                    <div id="expense-chart-container" style="height: 220px; position: relative;">
                         <canvas id="expense-chart"></canvas>
                     </div>
                 </div>
 
                 <div class="chart-container-wrapper">
-                    <div class="chart-title">收入分类占比</div>
-                    <div id="income-chart-container" style="max-height: 400px;">
+                    <div class="chart-title">本月收入占比</div>
+                    <div id="income-chart-container" style="height: 220px; position: relative;">
                         <canvas id="income-chart"></canvas>
                     </div>
                 </div>
-                <div style="text-align:center; padding: 20px 0; color: var(--text-sub); font-size: 14px;">
-                     数据基于 <span id="chart-month-display"></span>
+                
+                <div class="chart-container-wrapper">
+                    <div class="chart-title">本月账户收支对比</div>
+                    <div id="account-chart-container" style="height: 250px; position: relative;">
+                        <canvas id="account-chart"></canvas>
+                    </div>
+                </div>
+                
+                
+                <div style="text-align:center; padding: 20px 0; color: var(--text-sub); font-size: 12px;">
+                     饼图数据基于 <span id="chart-month-display"></span>
                 </div>
             </div>
         </div>
     </div>
+
+
     <div class="modal" id="settings-modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -704,18 +895,55 @@
             <div class="dialog-msg" id="dialog-msg"></div>
             
             <div id="dialog-input-container" style="display:none; margin-bottom:20px;">
-                <input type="text" class="note-input" id="dialog-input" style="text-align:center">
+                <textarea class="note-input" id="dialog-input" rows="4" 
+                    placeholder="在此粘贴内容..." 
+                    oninput="app.autoGrow(this)" 
+                    style="text-align:left; resize:none; overflow-y:auto; min-height: 100px; max-height: 300px; font-family: monospace; line-height: 1.5;"></textarea>
             </div>
 
             <div class="dialog-actions" id="dialog-btn-container">
-                </div>
+            </div>
         </div>
     </div>
+
+    <div class="modal center-modal" id="receipt-modal">
+        <div class="receipt-wrapper">
+            <div class="receipt-paper">
+                <div class="receipt-header">
+                    <div class="receipt-title">Rainy RECEIPT</div>
+                    <div class="receipt-date" id="receipt-date">2026-01-01</div>
+                </div>
+                
+                <div class="receipt-body" id="receipt-list">
+                    </div>
+                
+                <div class="receipt-divider"></div>
+                
+                <div class="receipt-footer">
+                    <div>
+                        <div class="receipt-total-label">ITEM COUNT: <span id="receipt-count">0</span></div>
+                        <div class="receipt-total-label">TOTAL</div>
+                    </div>
+                    <div class="receipt-total" id="receipt-total-amount">0.00</div>
+                </div>
+
+                <div style="text-align: center; margin-top: 15px; font-size: 10px; color: #999;">
+                    THANK YOU FOR VISITING<br>
+                    ***************
+                </div>
+                
+                <div class="receipt-actions">
+                    <button class="btn-close-receipt" onclick="app.closeModal('receipt-modal')">关闭小票</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 
     <script>
         // 请替换成您自己的 API Key
         const API_KEY = "gg-gcli-OawY2yjsbJ2RldWkWhMvyHbUQKLUivEnTp8giJN-KFQ";
-        const API_URL = "https://gcli.ggchan.dev/v1beta/models/gemini-2.5-flash:generateContent";
+        const API_URL = "https://gcli.ggchan.dev/v1beta/models/agy-gemini-3-flash:generateContent";
 
         class App {
             constructor() {
@@ -725,11 +953,14 @@
                     this.migrateData();
                     
                     this.defaultCats = {
-                        expense: ['餐饮', '交通', '购物', '娱乐', '日用', '房租', '医疗'],
+                        expense: ['餐饮', '交通', '购物', '娱乐', '日用', '房租', '医疗', '零食', '谷子', '礼物'],
                         income: ['工资', '生活费', '红包', '兼职']
                     };
                     
                     this.chartInstances = {}; // 用于存储 Chart.js 实例
+
+                    // 记住"支出"和"收入"各自最后一次选中的分类，避免手滑切换收支类型时分类被重置成默认第一个
+                    this.categoryMemory = { expense: null, income: null };
                     
                     this.checkMonthlyReset();
                     this.initUI();
@@ -748,29 +979,85 @@
             }
 
             migrateData() {
+                // 1. 基础字段补全
                 if (!this.data.accounts) this.data.accounts = [];
                 this.data.accounts.forEach(acc => {
                     if (acc.targetBalance === undefined) acc.targetBalance = 0; 
                     if (acc.autoReset === undefined) acc.autoReset = false;
+                    // 新增：是否计入净资产（默认true，存款默认false）
+                    if (acc.includeInAssets === undefined) {
+                        acc.includeInAssets = (acc.name !== '存款');
+                    }
                 });
+                
+                // 2. 确保"存款"账户存在
+                const hasSavings = this.data.accounts.some(a => a.name === '存款');
+                if (!hasSavings) {
+                    this.data.accounts.push({
+                        name: '存款',
+                        balance: 0,
+                        targetBalance: 0,
+                        autoReset: false,
+                        includeInAssets: false
+                    });
+                }
+
                 if (!this.data.transactions) this.data.transactions = [];
                 if (!this.data.chatHistory) this.data.chatHistory = [];
+                
+                // 自动清理导致错误的脚本代码
+                this.data.chatHistory = this.data.chatHistory.filter(msg => {
+                    return !msg.text || !msg.text.includes('document.body.innerHTML');
+                });
+
                 if (!this.data.customCategories) this.data.customCategories = { expense: [], income: [] };
-                if (!this.data.alertThreshold) this.data.alertThreshold = 10; // 默认预警值
+                if (!this.data.alertThreshold) this.data.alertThreshold = 10; 
                 if (!this.data.quickReplies) this.data.quickReplies = [];
                 if (!this.data.monthlyData) this.data.monthlyData = {}; 
 
-                // 确保默认分类列表始终是完整的，但实际渲染时要根据用户设置排除掉
                 this.data.deletedDefaultCategories = this.data.deletedDefaultCategories || { expense: [], income: [] };
 
+                // --- 【新增功能】自动去重逻辑 ---
+                // 定义标准默认分类（为了防止构造函数顺序问题，这里局部定义一份用于比对）
+                const defaultCatsCheck = {
+                    expense: ['餐饮', '交通', '购物', '娱乐', '日用', '房租', '医疗', '零食', '谷子', '礼物'],
+                    income: ['工资', '生活费', '红包', '兼职']
+                };
+
+                ['expense', 'income'].forEach(type => {
+                    if (this.data.customCategories[type] && this.data.customCategories[type].length > 0) {
+                        this.data.customCategories[type] = this.data.customCategories[type].filter(customCat => {
+                            // 如果自定义分类的名字出现在默认分类中
+                            if (defaultCatsCheck[type].includes(customCat)) {
+                                // 1. 它是重复的，返回 false 将其从 customCategories 中移除
+                                
+                                // 2. 检查用户之前是否“删除/隐藏”过这个默认分类？
+                                // 如果是，说明用户想用，所以我们要把默认分类“恢复显示”
+                                const hiddenIndex = this.data.deletedDefaultCategories[type].indexOf(customCat);
+                                if (hiddenIndex !== -1) {
+                                    this.data.deletedDefaultCategories[type].splice(hiddenIndex, 1);
+                                }
+                                return false; // 移除重名自定义分类
+                            }
+                            return true; // 保留不重名的
+                        });
+                    }
+                });
+                // -----------------------------
+
                 if (this.data.chatHistory.length === 0) {
-                    // 修正：初始消息图标使用 Font Awesome
                     this.addHistory({ 
                         role: 'ai', 
                         text: `我是Rainy，您的贴身记账助手！\n\n- 点击右上角的 <i class="fa-solid fa-cloud-rain"></i> 即可查看您的账单明细。\n- 您可以通过两种方式记账：\n  1. 点击左下角的 <i class="fa-solid fa-plus"></i> 进行手动记账。\n  2. 在输入框内直接输入内容，我将尝试为您智能记账。\n- 您可以在输入框上面的位置添加 **快捷指令**，实现一键快速记账！\n\n温馨提示：请在使用前先添加至少一个支付账户哦！` 
                     });
                 }
+                
+                // 强制保存一次清理后的数据
+                this.saveData();
             }
+
+
+
 
             initUI() {
                 this.updateHeader();
@@ -788,29 +1075,84 @@
             checkMonthlyReset() {
                 const now = new Date();
                 const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                
+                // 计算上个月的 Key
+                let prevYear = now.getFullYear();
+                let prevMonth = now.getMonth(); // 0-11
+                if (prevMonth === 0) { prevMonth = 12; prevYear -= 1; }
+                const prevMonthKey = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
+
                 const savedMonthKey = this.data.lastActiveMonthKey;
                 
-                // 只有当是每月1号 且 当前月份与上次活跃月份不同时才重置
+                // 每月1号 且 月份发生变化时触发
                 if (now.getDate() === 1 && (!savedMonthKey || savedMonthKey !== currentMonthKey)) {
-                    let resetNames = [];
+                    
+                    // 1. 【核心修改】按账户分组统计上个月的预支总额
+                    const deferredMap = {};
+                    
+                    this.data.transactions.forEach(t => {
+                        const tDate = new Date(t.date);
+                        const tKey = `${tDate.getFullYear()}-${String(tDate.getMonth() + 1).padStart(2, '0')}`;
+                        
+                        // 筛选条件：上个月 且 标记为预支
+                        if (tKey === prevMonthKey && t.isDeferred === true) {
+                            const accName = t.account;
+                            if (!deferredMap[accName]) deferredMap[accName] = 0;
+                            deferredMap[accName] += parseFloat(t.amount);
+                        }
+                    });
+
+                    let resetLog = [];
+                    let hasChange = false;
+
+                    // 2. 遍历所有账户，执行重置和扣款
                     this.data.accounts.forEach(acc => {
+                        let logParts = [];
+                        
+                        // 步骤 A: 自动重置逻辑
                         if (acc.autoReset) {
                             acc.balance = parseFloat(acc.targetBalance);
-                            resetNames.push(acc.name);
+                            logParts.push(`重置为 ${acc.balance.toFixed(2)}`);
+                        }
+
+                        // 步骤 B: 预支扣款逻辑 (精确匹配账户名)
+                        const deferredAmount = deferredMap[acc.name] || 0;
+                        if (deferredAmount > 0) {
+                            acc.balance -= deferredAmount;
+                            logParts.push(`扣除上月预支 ${deferredAmount.toFixed(2)}`);
+                        }
+                        
+                        // 保持精度
+                        acc.balance = parseFloat(acc.balance.toFixed(2));
+
+                        // 如果有变动，记录日志
+                        if (logParts.length > 0) {
+                            resetLog.push(`[${acc.name}] ${logParts.join('，')}`);
+                            hasChange = true;
                         }
                     });
                     
-                    if (resetNames.length > 0) {
-                        this.addHistory({role:'ai', text:`新的一月（${currentMonthKey}）！已将 [${resetNames.join(', ')}] 的余额重置为设定目标。`});
+                    // 3. 生成 AI 提示消息
+                    if (hasChange) {
+                        this.addHistory({
+                            role:'ai', 
+                            text:`📅 新的一月（${currentMonthKey}）！\n${resetLog.join('\n')}`
+                        });
+                        this.saveData();
+                        this.updateHeader(); // 刷新界面余额
                     }
+                    
+                    // 更新最后活跃月份
                     this.data.lastActiveMonthKey = currentMonthKey;
                     this.saveData();
+                    
                 } else if (!savedMonthKey) {
-                    // 第一次打开，记录当前月份
                     this.data.lastActiveMonthKey = currentMonthKey;
                     this.saveData();
                 }
             }
+
+
             
             // 切换 chip 状态 (用于 entry-modal 的不扣余额和 quick-reply-modal 的类型选择)
             toggleChip(clickedChip, isExclusive = true, containerId = null) {
@@ -821,26 +1163,96 @@
                 clickedChip.classList.toggle('active');
             }
 
+            // --- 统一读取"记账选项"(扣余额/不扣余额/记到下月) ---
+            // 之前这段判断逻辑在多处被各自复制了一份，其中账单明细的编辑入口（saveEditedTransaction）
+            // 复制时写错了（只判断了"不扣余额"，漏掉了"记到下月"），导致明细页编辑时无法选中"记到下月"。
+            // 现在统一收口到这一个函数，所有读取的地方都调用它，避免再次出现"改一处漏一处"的问题。
+            getOptionBalanceState() {
+                const optionChip = document.querySelector('#option-balance .active');
+                const optionValue = optionChip ? optionChip.getAttribute('data-value') : 'normal';
+                return {
+                    noBalanceUpdate: (optionValue === 'none' || optionValue === 'deferred'), // 不扣余额 或 记到下月 都不直接扣余额
+                    isDeferred: (optionValue === 'deferred') // 是否为"记到下月"
+                };
+            }
+
+            // --- 统一同步：把对某条 transaction 的修改，同步回它在首页聊天记录里对应的卡片(cardData) ---
+            // 背景：同一笔账目实际存了两份——data.transactions（账户余额/统计用）和 chatHistory 里消息的
+            // cardData（首页聊天气泡显示用）。以前从"账单明细"页编辑只更新了前者，首页气泡卡片不会跟着变。
+            // 删除账单时本来就有类似的查找逻辑，这里把"编辑后同步"也补上，两边保持一致。
+            syncTransactionToChatHistory(transactionId, newData) {
+                const msg = this.data.chatHistory.find(m =>
+                    m.transactionId === transactionId || (Array.isArray(m.transactionId) && m.transactionId.includes(transactionId))
+                );
+                if (!msg) return;
+
+                if (Array.isArray(msg.cardData)) {
+                    let idx = msg.cardData.findIndex(d => d.id === transactionId);
+                    // 兜底：老数据里 AI 多笔确认时卡片本身的 id 从未同步过真实交易 id，
+                    // 这种情况按 id 永远找不到，改用它在 transactionId 数组里的位置去对应
+                    if (idx === -1 && Array.isArray(msg.transactionId)) {
+                        idx = msg.transactionId.indexOf(transactionId);
+                    }
+                    if (idx !== -1 && msg.cardData[idx]) {
+                        msg.cardData[idx] = { ...newData, id: transactionId }; // 顺手把id修正过来，自愈历史数据
+                    }
+                } else {
+                    msg.cardData = { ...newData, id: transactionId };
+                }
+            }
+
             // --- Header UI ---
             updateHeader() {
                 const threshold = parseFloat(this.data.alertThreshold) || 0;
                 let total = 0;
+                
+                // --- 新增：计算今日支出 ---
+                const now = new Date();
+                const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`; // 获取今日的日期标识 (YYYY-M-D)
+                
+                let todayExpense = 0;
+                this.data.transactions.forEach(t => {
+                    const tDate = new Date(t.date);
+                    const tKey = `${tDate.getFullYear()}-${tDate.getMonth()}-${tDate.getDate()}`;
+                    
+                    // 逻辑：如果是今天 且 是支出 且 不包含预支(isDeferred)
+                    // (注：预支通常指记在未来，这里默认只统计实际发生的今日支出)
+                    if (tKey === todayKey && t.type === 'expense' && !t.isDeferred) {
+                        todayExpense += parseFloat(t.amount);
+                    }
+                });
+                document.getElementById('today-expense').innerText = todayExpense.toFixed(2);
+                // -----------------------
+
                 const container = document.getElementById('accounts-list');
                 container.innerHTML = '';
                 
+                const normalAccounts = [];
+                let savingsAccount = null;
+
                 this.data.accounts.forEach(acc => {
+                    if (acc.name === '存款') {
+                        savingsAccount = acc;
+                    } else {
+                        normalAccounts.push(acc);
+                    }
+                    // 根据 includeInAssets 开关决定是否计入净资产
+                    if (acc.includeInAssets) {
+                        total += parseFloat(acc.balance);
+                    }
+                });
+
+                const renderCard = (acc) => {
                     const bal = parseFloat(acc.balance);
-                    total += bal;
                     const div = document.createElement('div');
                     div.className = `account-badge ${acc.name === this.data.defaultAccount ? 'active' : ''}`;
                     
                     const span = document.createElement('span');
                     span.innerText = `¥${bal.toFixed(2)}`;
                     
-                    // 账户余额颜色变化逻辑
                     if (bal < 0) {
                         span.style.color = 'var(--danger-color)';
-                    } else if (bal < threshold) {
+                    } else if (bal < threshold && acc.name !== '存款') { 
                         span.style.color = 'var(--warn-color)';
                     } else {
                          span.style.color = 'var(--text-main)';
@@ -851,9 +1263,36 @@
                     
                     div.onclick = () => this.setDefaultAccount(acc.name);
                     container.appendChild(div);
-                });
+                };
 
-                // 长方形虚线添加按钮
+                normalAccounts.forEach(acc => renderCard(acc));
+                
+                if (savingsAccount) {
+                    const bal = parseFloat(savingsAccount.balance);
+                    const isActive = savingsAccount.name === this.data.defaultAccount;
+                    
+                    const div = document.createElement('div');
+                    div.className = `account-badge ${isActive ? 'active' : ''}`;
+                    
+                    if (!isActive) {
+                        div.style.border = "1px solid var(--primary)"; 
+                        div.style.background = "#F4F9F6";
+                    } else {
+                        div.style.border = "2px solid var(--primary-dark)"; 
+                        div.style.boxShadow = "0 4px 12px rgba(61, 153, 112, 0.4)"; 
+                    }
+                    
+                    const span = document.createElement('span');
+                    span.innerText = `¥${bal.toFixed(2)}`;
+                    span.style.color = isActive ? 'var(--primary-dark)' : 'var(--primary-dark)';
+                    
+                    div.innerHTML = `<i class="fa-solid fa-piggy-bank" style="color:var(--primary); margin-right:4px;"></i>${savingsAccount.name} `;
+                    div.appendChild(span);
+                    
+                    div.onclick = () => this.setDefaultAccount(savingsAccount.name);
+                    container.appendChild(div);
+                }
+
                 const addBtn = document.createElement('div');
                 addBtn.className = 'add-account-box';
                 addBtn.innerHTML = '<i class="fa-solid fa-plus"></i><span>添加账户</span>';
@@ -869,6 +1308,9 @@
                     totalEl.classList.add('warn');
                 }
             }
+
+
+
 
             setDefaultAccount(name) {
                 this.data.defaultAccount = name;
@@ -957,11 +1399,13 @@
 
             // --- Add Account Logic ---
             openAddAccountModal() {
+                // 修改：值设为空字符串，利用 placeholder 显示 0.00
                 document.getElementById('new-acc-name').value = '';
-                document.getElementById('new-acc-bal').value = '';
+                document.getElementById('new-acc-bal').value = ''; 
                 document.getElementById('new-acc-target').value = '';
                 document.getElementById('add-account-modal').classList.add('active');
             }
+
 
             async confirmAddAccount() {
                 const name = document.getElementById('new-acc-name').value.trim();
@@ -988,7 +1432,8 @@
                     name: name,
                     balance: bal,
                     targetBalance: target,
-                    autoReset: autoReset
+                    autoReset: autoReset,
+                    includeInAssets: true
                 });
 
                 if(!this.data.defaultAccount) this.data.defaultAccount = name;
@@ -1013,34 +1458,45 @@
                     return;
                 }
                 
-                // 获取当前可见的支出和收入分类，用于指导AI
                 const visibleExpenseCats = [...this.defaultCats.expense.filter(cat => !this.data.deletedDefaultCategories.expense.includes(cat)), ...this.data.customCategories.expense];
                 const visibleIncomeCats = [...this.defaultCats.income.filter(cat => !this.data.deletedDefaultCategories.income.includes(cat)), ...this.data.customCategories.income];
                 const allVisibleCats = [...visibleExpenseCats, ...visibleIncomeCats].join(',');
 
 
-                // 1. 添加用户消息
                 const userMsg = { role: 'user', text: text, id: Date.now() + Math.random() };
                 this.addHistory(userMsg);
                 
-                // 2. 显示加载动画
                 const loadingId = 'loading';
-                this.renderChatHistory(); // 渲染用户消息
-                const loadingDiv = this.showLoading(loadingId); // 立即显示加载动画
+                this.renderChatHistory(); 
+                const loadingDiv = this.showLoading(loadingId); 
                 input.value = '';
                 this.autoGrow(input); 
                 this.scrollToBottom();
                 
 
                 try {
-                    // 3. 尝试解析为账单
                     const results = await this.callAI(text, allVisibleCats);
                     this.removeLoading(loadingId);
                     
                     if (results && results.length > 0) {
-                        const aiMsg = { role: 'ai', status: 'pending', userText: text }; // 记录用户原始文本
+                        const aiMsg = { role: 'ai', status: 'pending', userText: text }; 
                         
-                        if (results.length > 1) { // 多个账单，合并
+                        // 统一处理数据：确保 isDeferred 为 true 时，noBalanceUpdate 也是 true
+                        results.forEach(item => {
+                            item.amount = parseFloat(item.amount) || 0;
+                            item.category = item.category || '其他';
+                            item.account = item.account || this.data.defaultAccount || (this.data.accounts[0] ? this.data.accounts[0].name : 'Unknown');
+                            item.isDeferred = item.isDeferred || false;
+                            
+                            // 关键逻辑：如果是预支，强制不扣余额
+                            if (item.isDeferred) {
+                                item.noBalanceUpdate = true;
+                            } else {
+                                item.noBalanceUpdate = item.noBalanceUpdate || false;
+                            }
+                        });
+
+                        if (results.length > 1) { 
                             const totalExpense = results.filter(i=>i.type==='expense').reduce((sum, item) => sum + parseFloat(item.amount), 0);
                             const totalIncome = results.filter(i=>i.type==='income').reduce((sum, item) => sum + parseFloat(item.amount), 0);
                             const totalNet = totalIncome - totalExpense;
@@ -1048,20 +1504,13 @@
                             aiMsg.text = `检测到 ${results.length} 笔交易，总净额：${totalNet.toFixed(2)}。请确认：`;
                             aiMsg.cardData = results;
                             
-                        } else { // 单个账单
-                            const item = results[0];
-                            item.amount = parseFloat(item.amount) || 0;
-                            item.category = item.category || '其他';
-                            item.account = item.account || this.data.defaultAccount || (this.data.accounts[0] ? this.data.accounts[0].name : 'Unknown');
-                            item.noBalanceUpdate = item.noBalanceUpdate || false; 
-                            
+                        } else { 
                             aiMsg.text = '请确认：';
-                            aiMsg.cardData = item;
+                            aiMsg.cardData = results[0];
                         }
                         this.addHistory(aiMsg);
                         this.renderChatHistory();
                     } else {
-                        // 4. 切换到问答模式
                         const response = await this.callAIForChat(text);
                         this.addHistory({ role: 'ai', text: response || "没看懂您的账单或问题..." });
                         this.renderChatHistory();
@@ -1069,7 +1518,6 @@
                 } catch (e) {
                     this.removeLoading(loadingId);
                     try {
-                        // 尝试基础问答
                         const response = await this.callAIForChat(text);
                         this.addHistory({ role: 'ai', text: response || `AI识别失败: ${e.message}` });
                         this.renderChatHistory();
@@ -1079,6 +1527,7 @@
                     }
                 }
             }
+
 
             async callAI(userText, allVisibleCats) {
                 const now = new Date();
@@ -1098,9 +1547,10 @@
                 1. Infer category from Allowed Categories if possible.
                 2. Infer account. Default to ${defaultAcc}.
                 3. amount must be number.
-                4. Add "noBalanceUpdate": true if the user implies it's an old transaction or not affecting the current balance (e.g., "记一笔上个月的房租"). Default is false.
-                5. If multiple transactions are detected, ensure each item has a unique "id" field (use a random number).
-                Return JSON Array ONLY: [{"type":"expense|income","category":"x","amount":0,"account":"x","note":"x", "noBalanceUpdate": false/true, "id": ${Date.now() + Math.random()}}, ...]
+                4. Add "noBalanceUpdate": true if the user implies it's an old transaction, or explicitly mentions "no deduction".
+                5. Add "isDeferred": true AND "noBalanceUpdate": true if the user implies payment for NEXT month (keywords: "预支", "下月", "下个月", "垫付"). Default is false.
+                6. If multiple transactions are detected, ensure each item has a unique "id" field (use a random number).
+                Return JSON Array ONLY: [{"type":"expense|income","category":"x","amount":0,"account":"x","note":"x", "noBalanceUpdate": false/true, "isDeferred": false/true, "id": ${Date.now() + Math.random()}}, ...]
                 `;
 
                 const response = await fetch(`${API_URL}?key=${API_KEY}`, {
@@ -1121,6 +1571,7 @@
                     return [];
                 }
             }
+
             
             async callAIForChat(userText) {
                 const totalAssets = this.data.accounts.reduce((sum, acc) => sum + parseFloat(acc.balance), 0);
@@ -1201,18 +1652,33 @@
                             const sign = item.type==='expense' ? '-' : '+';
                             const displayAmount = Math.abs(parseFloat(item.amount)).toFixed(2);
                             
-                            const noBalHtml = item.noBalanceUpdate ? 
-                                `<div class="bill-row-nobal" style="margin-bottom: 8px;">
+                            // --- 修复部分：优化了预支标签的样式 (强制不换行) ---
+                            let statusRow = '';
+                            if (item.isDeferred) {
+                                // 预支状态：增加 white-space: nowrap 防止换行，微调 padding
+                                statusRow = `
+                                <div class="bill-row-nobal" style="margin-bottom: 8px;">
+                                    <span class="bill-label">选项</span>
+                                    <span style="display: inline-block; white-space: nowrap; flex-shrink: 0; padding: 3px 8px; background: #FFF8E1; color: #FF8F00; border:1px solid #FFD54F; border-radius: 6px; font-size: 12px; font-weight: bold;">
+                                        <i class="fa-solid fa-clock"></i> 预支 (下月付)
+                                    </span>
+                                </div>`;
+                            } else if (item.noBalanceUpdate) {
+                                // 不扣余额
+                                statusRow = `
+                                <div class="bill-row-nobal" style="margin-bottom: 8px;">
                                     <span class="bill-label">余额</span>
                                     <span class="status-no-bal">不扣</span>
-                                </div>` : '';
+                                </div>`;
+                            }
+                            // ----------------------------------------
                             
                             return `
                                 <div class="bill-card" style="margin-top:10px; border-left: 5px solid ${item.type==='expense'?'var(--expense-color)':'var(--income-color)'}">
                                     <div class="bill-row"><span class="bill-label">分类</span><span class="bill-value">${item.category}</span></div>
                                     <div class="bill-row"><span class="bill-label">金额</span><span class="bill-value" style="color:${typeColor}">${sign} ${displayAmount}</span></div>
                                     <div class="bill-row"><span class="bill-label">账户</span><span class="bill-value">${item.account}</span></div>
-                                    ${noBalHtml}
+                                    ${statusRow}
                                     <div class="bill-remark">${item.note||'无备注'}</div>
                                 </div>
                             `;
@@ -1231,7 +1697,6 @@
                     html += `</div>`;
                     div.innerHTML = html;
                     
-                    // 绑定长按删除事件
                     const bubbleEl = div.querySelector('.bubble');
                     if (bubbleEl) {
                         bubbleEl.addEventListener('mousedown', (e) => this.startMessageLongPress(e, msg), false);
@@ -1239,9 +1704,7 @@
                         bubbleEl.addEventListener('mouseup', this.cancelLongPress, false);
                         bubbleEl.addEventListener('touchend', this.cancelLongPress, false);
                         
-                        // 确保按钮点击正常（防止长按事件阻止）
                         div.querySelectorAll('.btn-mini').forEach(btn => {
-                            // 修复：阻止按钮点击事件冒泡到 bubble 的长按/拖动逻辑
                             btn.addEventListener('touchstart', (e) => { e.stopPropagation(); this.cancelLongPress(); }, { passive: true });
                             btn.addEventListener('mousedown', (e) => { e.stopPropagation(); this.cancelLongPress(); }, { passive: true });
                         });
@@ -1251,6 +1714,8 @@
                 });
                 this.scrollToBottom();
             }
+
+
             
             // 消息长按删除逻辑
             currentLongPressMessage = null;
@@ -1260,24 +1725,78 @@
                 this.currentLongPressMessage = msg;
                 
                 if (e.type === 'touchstart') {
-                    // 阻止默认行为只用于启动长按计时
                     const touch = e.touches[0];
                     this.longPressTouchStart = { x: touch.clientX, y: touch.clientY };
                     e.currentTarget.addEventListener('touchmove', this.checkMovement, { passive: false });
-                    e.stopPropagation(); // 阻止向上冒泡
+                    e.stopPropagation(); 
                 } else if (e.type === 'mousedown') {
-                    // 阻止默认右键菜单
                     e.preventDefault();
                 }
                 
                 this.longPressTimer = setTimeout(() => {
-                    this.showDeleteMessageConfirm(msg);
+                    // --- 修改：不再直接调用删除，而是调用操作菜单 ---
+                    this.showMessageActionMenu(msg);
+                    // -------------------------------------------
                     this.longPressTimer = null;
                     if (e.type === 'touchstart') {
                         e.currentTarget.removeEventListener('touchmove', this.checkMovement);
                     }
                 }, 700); 
             }
+
+            async showMessageActionMenu(msg) {
+                // 1. 判断是否允许编辑：必须是用户消息，且是聊天记录中最后一条用户发出的消息
+                // (findLastIndex 兼容性注意：如果旧浏览器不支持，可用 filter().pop() 替代，这里用 filter 比较稳妥)
+                const userMsgs = this.data.chatHistory.filter(m => m.role === 'user');
+                const lastUserMsg = userMsgs.length > 0 ? userMsgs[userMsgs.length - 1] : null;
+                const canEdit = (msg.role === 'user' && lastUserMsg && msg.id === lastUserMsg.id);
+
+                let action;
+
+                if (canEdit) {
+                    // 如果是最新消息：显示带输入框的编辑弹窗
+                    action = await this.showDialog({
+                        title: '消息操作',
+                        message: '编辑消息 (修改后将自动重新发送)',
+                        hasInput: true,       
+                        inputValue: msg.text, // 自动填入原内容
+                        confirmText: '修改并发送',
+                        extraButtons: [
+                            { text: '删除', action: 'delete', className: 'btn-dialog-delete' }
+                        ],
+                        cancelText: '取消'
+                    });
+                } else {
+                    // 如果不是最新消息 或 是AI消息：只显示删除确认
+                    let tip = msg.role === 'user' ? '确定删除这条消息吗？' : (msg.status === 'confirmed' ? '确定撤销该记账记录并删除吗？' : '确定删除这条 AI 消息吗？');
+                    const confirmDel = await this.showConfirm(tip, true);
+                    if (confirmDel) action = 'delete';
+                }
+
+                // 2. 执行操作
+                if (action === 'delete') {
+                     if (msg.role === 'user') {
+                         this.deleteUserMessage(msg.id); // 会自动连带删除 AI 回复
+                     } else {
+                         this.deleteCard(msg.id); // AI 消息撤销/删除
+                     }
+                     this.renderChatHistory();
+                     
+                } else if (canEdit && action && typeof action === 'string') {
+                     // --- 编辑逻辑 ---
+                     // A. 先删除旧的 (利用现有的 deleteUserMessage，它会自动清理旧的 AI 回复)
+                     this.deleteUserMessage(msg.id);
+                     
+                     // B. 将新文本填入输入框
+                     const inputEl = document.getElementById('msg-input');
+                     inputEl.value = action;
+                     this.autoGrow(inputEl);
+                     
+                     // C. 立即发送
+                     this.sendMessage(); 
+                }
+            }
+
             
             async showDeleteMessageConfirm(msg) {
                 let message = msg.role === 'user' 
@@ -1302,18 +1821,42 @@
             deleteUserMessage(msgId) {
                 const index = this.data.chatHistory.findIndex(m => m.id == msgId);
                 if (index !== -1) {
-                    this.data.chatHistory.splice(index, 1);
+                    // 检查下一条消息是否是 AI 回复
+                    const nextMsg = this.data.chatHistory[index + 1];
+                    
+                    if (nextMsg && nextMsg.role === 'ai') {
+                        if (nextMsg.status === 'confirmed') {
+                             // 如果下一条是已确认的账单，调用 deleteCard 进行撤销
+                             // 传入 true 跳过二次确认，因为用户已经确认过要删除这条消息了
+                             this.deleteCard(nextMsg.id, true);
+                             return; 
+                        } else {
+                             // 如果是普通对话或未确认账单，直接删除这一对
+                             this.data.chatHistory.splice(index, 2);
+                        }
+                    } else {
+                        // 下一条不是 AI，仅删除自己
+                        this.data.chatHistory.splice(index, 1);
+                    }
                     this.saveData();
                 }
             }
+
             
-            deleteAIMessage(msgId) {
+                        deleteAIMessage(msgId) {
                  const index = this.data.chatHistory.findIndex(m => m.id == msgId);
                  if (index !== -1) {
-                     this.data.chatHistory.splice(index, 1);
+                     // 检查上一条消息是否是 User 发言
+                     const prevMsg = this.data.chatHistory[index - 1];
+                     if (prevMsg && prevMsg.role === 'user') {
+                         this.data.chatHistory.splice(index - 1, 2); // 一起删除
+                     } else {
+                         this.data.chatHistory.splice(index, 1);
+                     }
                      this.saveData();
                  }
             }
+
             
             // 检查移动，仅在微小移动时阻止默认行为以保持长按计时
             checkMovement = (e) => {
@@ -1376,6 +1919,8 @@
                 }
 
                 this.data.transactions.push({ ...cardData, date: new Date().toISOString(), id: tId });
+                // 修复：把真正的交易id同步写回聊天卡片本身，否则之后按id去定位这张卡片永远找不到
+                cardData.id = tId;
                 
                 msg.status = 'confirmed';
                 msg.transactionId = tId;
@@ -1398,6 +1943,8 @@
                     }
 
                     this.data.transactions.push({ ...cardData, date: new Date().toISOString(), id: tId });
+                    // 修复：同上，多笔确认时每一张卡片也要同步写回真正的id
+                    cardData.id = tId;
                     transactionIds.push(tId);
                 });
                 
@@ -1407,52 +1954,42 @@
                 this.initUI();
             }
 
-            async deleteCard(msgId) {
+            async deleteCard(msgId, skipConfirm = false) {
                 const chatIndex = this.data.chatHistory.findIndex(m => m.id == msgId);
                 if (chatIndex === -1) return;
                 const msg = this.data.chatHistory[chatIndex];
 
-                const confirmed = await this.showConfirm('确定撤销吗？这条记录和相关聊天都会消失。', true);
-                if(confirmed) {
-                    const cardDatas = Array.isArray(msg.cardData) ? msg.cardData : [msg.cardData];
-                    const transactionIds = Array.isArray(msg.transactionId) ? msg.transactionId : [msg.transactionId].filter(Boolean);
-                    
-                    // 1. 恢复余额
-                    cardDatas.forEach(cardData => {
-                        if (!cardData.noBalanceUpdate) {
-                            this.updateAccountBalance(cardData.account, cardData.amount, cardData.type, 'revert');
-                        }
-                    });
-
-                    // 2. 删除 transactions 列表中的记录
-                    this.data.transactions = this.data.transactions.filter(t => !transactionIds.includes(t.id));
-                    
-                    // 3. 删除用户和 AI 的聊天记录
-                    let userMsgText = msg.userText; 
-                    let userMsgIndex = -1;
-                    
-                    if (userMsgText) {
-                         userMsgIndex = this.data.chatHistory.findIndex(m => m.role === 'user' && m.text === userMsgText);
-                    } else if (msg.text.startsWith('快捷记账已确认：')) { 
-                        // 修正：快捷记账的用户消息
-                        const originalText = msg.text.replace('快捷记账已确认：', '快捷记账: ');
-                        userMsgIndex = this.data.chatHistory.findIndex(m => m.role === 'user' && m.text === originalText);
-                    } else if (msg.text === '手动记账已确认：') { 
-                        // 修正：手动记账的用户消息
-                        userMsgIndex = this.data.chatHistory.findIndex(m => m.role === 'user' && m.text === '手动记账');
-                    }
-
-                    if (userMsgIndex !== -1 && userMsgIndex < chatIndex) {
-                        this.data.chatHistory.splice(userMsgIndex, 1); // 删除用户消息
-                        this.data.chatHistory.splice(chatIndex - 1, 1); // 删除 AI 消息 (索引减 1)
-                    } else {
-                        this.data.chatHistory.splice(chatIndex, 1);
-                    }
-                    
-                    this.saveData();
-                    this.initUI();
+                // 如果 skipConfirm 为 true，则跳过弹窗（用于 deleteUserMessage 自动触发时）
+                if (!skipConfirm) {
+                    const confirmed = await this.showConfirm('确定撤销吗？这条记录和相关聊天都会消失。', true);
+                    if(!confirmed) return;
                 }
+
+                const cardDatas = Array.isArray(msg.cardData) ? msg.cardData : [msg.cardData];
+                const transactionIds = Array.isArray(msg.transactionId) ? msg.transactionId : [msg.transactionId].filter(Boolean);
+                
+                // 1. 恢复余额
+                cardDatas.forEach(cardData => {
+                    if (!cardData.noBalanceUpdate) {
+                        this.updateAccountBalance(cardData.account, cardData.amount, cardData.type, 'revert');
+                    }
+                });
+
+                // 2. 删除 transactions 列表中的记录
+                this.data.transactions = this.data.transactions.filter(t => !transactionIds.includes(t.id));
+                
+                // 3. 删除聊天记录 (连带删除上一条用户消息)
+                // 逻辑优化：直接检查上一条消息是否为 User，如果是则一起删除
+                if (chatIndex > 0 && this.data.chatHistory[chatIndex - 1].role === 'user') {
+                    this.data.chatHistory.splice(chatIndex - 1, 2); // 删除 [用户消息, AI消息]
+                } else {
+                    this.data.chatHistory.splice(chatIndex, 1); // 仅删除 AI 消息 (没找到对应的用户消息)
+                }
+                
+                this.saveData();
+                this.initUI();
             }
+
 
             updateAccountBalance(accName, amount, type, action) {
                 const acc = this.data.accounts.find(a => a.name === accName);
@@ -1523,31 +2060,36 @@
                 saveBtn.onclick = () => this.saveManualEntry();
             }
             
-            // 加载数据到表单
+            // 替换 loadEntryData 方法
             loadEntryData(data) {
                 data.amount = parseFloat(data.amount) || 0;
                 
-                // 注意： setFormType 已经在 openManualModal 中处理了类型切换和 Category/Balance chips 的渲染
-                
-                document.getElementById('form-amount').value = data.amount.toFixed(2);
+                // --- 修复 BUG 核心代码 ---
+                // 强制根据当前数据的类型和分类，刷新 UI 状态
+                // 这样进入编辑模式时，分类芯片就会正确选中 data.category，而不是默认的第一个
+                this.setFormType(data.type, data.category, data.noBalanceUpdate);
+                // -----------------------
+
+                document.getElementById('form-amount').value = data.amount === 0 ? '' : data.amount.toFixed(2);
                 document.getElementById('form-note').value = data.note || '';
                 
-                // 设置不扣余额选项 (Bug 1 修复)
                 const balanceChips = document.getElementById('option-balance').children;
-                if(data.noBalanceUpdate) {
-                    balanceChips[0].classList.remove('active');
+                Array.from(balanceChips).forEach(c => c.classList.remove('active'));
+                
+                if (data.isDeferred) {
+                    balanceChips[2].classList.add('active');
+                } else if (data.noBalanceUpdate) {
                     balanceChips[1].classList.add('active');
                 } else {
                     balanceChips[0].classList.add('active');
-                    balanceChips[1].classList.remove('active');
                 }
                 
-                // 渲染账户，并确保选中项是当前数据中的值
                 const accNames = this.data.accounts.map(a=>a.name);
                 this.renderChips('account-chips', accNames, data.account);
                 
                 this.updateNavControls();
             }
+
             
             // 更新翻页状态
             updateNavControls() {
@@ -1589,7 +2131,7 @@
                 const note = document.getElementById('form-note').value;
                 const catEl = document.querySelector('#category-chips .active');
                 const accEl = document.querySelector('#account-chips .active');
-                const noBalanceUpdate = document.getElementById('option-balance').children[1].classList.contains('active');
+            const { noBalanceUpdate, isDeferred } = this.getOptionBalanceState();
                 
                 const currentData = this.currentMultiEditData[this.currentMultiEditIndex];
                 
@@ -1600,7 +2142,8 @@
                     category: catEl ? catEl.innerText : '其他', 
                     account: accEl ? accEl.innerText : 'Unknown', 
                     note, 
-                    noBalanceUpdate
+                    noBalanceUpdate, 
+                    isDeferred                  
                 };
             }
 
@@ -1627,6 +2170,9 @@
                     // 如果传入的分类为空，或在当前可见分类中找不到，则选择第一个可见分类
                     finalActiveCategory = allVisibleCats[0] || null;
                 }
+
+                // 记住这次该类型实际选中的分类，供之后手滑切换类型再切回来时找回
+                this.categoryMemory[type] = finalActiveCategory;
                 
                 // 强制重新渲染分类芯片，并带入活动分类
                 this.renderCategories(type, finalActiveCategory);
@@ -1702,6 +2248,7 @@
                             if(this.isDeletingCategory) return; // 退出删除模式前，点击无效
                             Array.from(container.children).forEach(c => c.classList.remove('active'));
                             chip.classList.add('active');
+                            this.categoryMemory[type] = cat; // 同步记住手动点选的分类
                         };
                     }
                     container.appendChild(chip);
@@ -1876,12 +2423,16 @@
                 }
                 
                 // 单笔保存逻辑 (用于手动记账和单笔 AI 消息的修改)
+                // --- 修改开始 ---
                 const type = document.querySelector('#type-select .active').getAttribute('data-type');
                 const amount = parseFloat(document.getElementById('form-amount').value);
                 const note = document.getElementById('form-note').value;
                 const catEl = document.querySelector('#category-chips .active');
                 const accEl = document.querySelector('#account-chips .active');
-                const noBalanceUpdate = document.getElementById('option-balance').children[1].classList.contains('active');
+                
+                // 获取记账选项状态（统一走 getOptionBalanceState，避免重复实现）
+                const { noBalanceUpdate, isDeferred } = this.getOptionBalanceState();
+                // --- 修改结束 ---
 
                 if (!amount || amount <= 0) return this.showAlert('请输入有效金额');
                 if (!accEl) {
@@ -1890,7 +2441,7 @@
                     return;
                 }
 
-                const newData = { type, amount, category: catEl ? catEl.innerText : '其他', account: accEl.innerText, note, noBalanceUpdate };
+                const newData = { type, amount, category: catEl ? catEl.innerText : '其他', account: accEl.innerText, note, noBalanceUpdate, isDeferred };
 
                 if (this.currentEditId) {
                     const msg = this.data.chatHistory.find(m => m.id == this.currentEditId);
@@ -2248,21 +2799,38 @@ startQRLongPress(e, qr) {
                 const container = document.getElementById('settings-list');
                 container.innerHTML = '';
                 
+                // 1. 账户列表
                 this.data.accounts.forEach((acc, index) => {
+                    const isSavings = acc.name === '存款'; 
+
                     const div = document.createElement('div');
                     div.className = 'acc-setting-card';
-                    div.innerHTML = `
+                    
+                    // --- 优化输入框显示逻辑：如果是0，则value为空 ---
+                    // 注意：这里去掉了 .toFixed(2)，这样编辑时是 100 而不是 100.00，更方便
+                    const balValue = acc.balance === 0 ? '' : acc.balance;
+                    
+                    let html = `
                         <div class="acc-header">
-                            <span class="acc-name">${acc.name}</span>
-                            <i class="fa-solid fa-trash acc-del-btn" onclick="app.deleteAccount(${index})"></i>
+                            <span class="acc-name">
+                                ${isSavings ? '<i class="fa-solid fa-piggy-bank" style="color:var(--primary);margin-right:5px;"></i>' : ''}
+                                ${acc.name}
+                            </span>
+                            ${isSavings ? '' : `<i class="fa-solid fa-trash acc-del-btn" onclick="app.deleteAccount(${index})"></i>`}
                         </div>
                         <div class="acc-row">
                             <span class="acc-label">当前余额</span>
-                            <input type="number" class="acc-input" value="${acc.balance.toFixed(2)}" onchange="app.updateAccData(${index}, 'balance', this.value)">
+                            <input type="number" class="acc-input" placeholder="0.00" value="${balValue}" onchange="app.updateAccData(${index}, 'balance', this.value)">
                         </div>
+                    `;
+
+                    if (!isSavings) {
+                        const targetValue = acc.targetBalance === 0 ? '' : acc.targetBalance;
+                        
+                        html += `
                         <div class="acc-row">
                             <span class="acc-label">重置目标</span>
-                            <input type="number" class="acc-input" value="${acc.targetBalance.toFixed(2)}" onchange="app.updateAccData(${index}, 'targetBalance', this.value)">
+                            <input type="number" class="acc-input" placeholder="0" value="${targetValue}" onchange="app.updateAccData(${index}, 'targetBalance', this.value)">
                         </div>
                         <div class="switch-row">
                             <span class="switch-desc">每月1号重置为目标</span>
@@ -2271,10 +2839,51 @@ startQRLongPress(e, qr) {
                                 <span class="slider"></span>
                             </label>
                         </div>
+                        `;
+                    }
+                    
+                    // 所有账户都显示"计入净资产"开关
+                    html += `
+                        <div class="switch-row">
+                            <span class="switch-desc">计入本月净资产</span>
+                            <label class="switch">
+                                <input type="checkbox" ${acc.includeInAssets ? 'checked' : ''} onchange="app.updateAccData(${index}, 'includeInAssets', this.checked)">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
                     `;
+
+                    div.innerHTML = html;
                     container.appendChild(div);
                 });
+
+                // 2. 数据备份与恢复区域
+                const backupDiv = document.createElement('div');
+                backupDiv.className = 'acc-setting-card';
+                backupDiv.style.borderColor = 'var(--primary)';
+                backupDiv.style.marginTop = '20px';
+                backupDiv.innerHTML = `
+                    <div class="acc-header">
+                        <span class="acc-name" style="color:var(--primary-dark)"><i class="fa-solid fa-floppy-disk"></i> 数据备份与恢复</span>
+                    </div>
+                    <p style="font-size:12px; color:var(--text-sub); margin-bottom:15px;">APP环境下推荐使用“复制数据”进行备份。</p>
+                    <div style="display:flex; gap:10px; flex-direction:column;">
+                        <button class="btn-dialog btn-dialog-confirm" onclick="app.exportDataCopy()">
+                            <i class="fa-regular fa-copy"></i> 复制所有数据 (推荐)
+                        </button>
+                        <button class="btn-dialog" style="background:var(--secondary); color:var(--primary-dark);" onclick="app.exportDataFile()">
+                            <i class="fa-solid fa-download"></i> 下载备份文件
+                        </button>
+                        <button class="btn-dialog" style="background:#FFF; border:1px solid var(--primary); color:var(--primary);" onclick="app.triggerImport()">
+                            <i class="fa-solid fa-file-import"></i> 导入/恢复数据
+                        </button>
+                    </div>
+                `;
+                container.appendChild(backupDiv);
             }
+
+
+
 
             updateAccData(index, field, value) {
                 if (field === 'balance' || field === 'targetBalance') value = parseFloat(value) || 0;
@@ -2307,24 +2916,93 @@ startQRLongPress(e, qr) {
                 }
             }
 
-            // --- Stats Modal ---
-            openStatsModal() {
-                const modal = document.getElementById('stats-modal');
-                modal.classList.add('active');
-                this.populateMonthSelector();
+            // --- Receipt Logic ---
+            openTodayReceipt() {
+                const modal = document.getElementById('receipt-modal');
+                const listContainer = document.getElementById('receipt-list');
+                const totalEl = document.getElementById('receipt-total-amount');
+                const countEl = document.getElementById('receipt-count');
+                const dateEl = document.getElementById('receipt-date');
                 
+                // 1. 获取今日数据
                 const now = new Date();
-                const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+                const dateStr = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
                 
-                const selector = document.getElementById('month-selector');
-                if ([...selector.options].some(opt => opt.value === currentMonthKey)) {
-                    selector.value = currentMonthKey;
-                } else if (selector.options.length > 0) {
-                     selector.value = selector.options[0].value;
+                dateEl.innerText = dateStr;
+                
+                // 筛选今日所有交易（包含收入和支出，但小票主要展示支出，收入可以带个加号）
+                const todayTrans = this.data.transactions.filter(t => {
+                    const tDate = new Date(t.date);
+                    const tKey = `${tDate.getFullYear()}-${tDate.getMonth()}-${tDate.getDate()}`;
+                    return tKey === todayKey && !t.isDeferred; // 排除预支
+                });
+                
+                listContainer.innerHTML = '';
+                
+                if (todayTrans.length === 0) {
+                    listContainer.innerHTML = '<div style="text-align:center; padding:20px; color:#999; font-style:italic;">No records today.</div>';
+                    totalEl.innerText = '0.00';
+                    countEl.innerText = '0';
+                } else {
+                    let totalExpense = 0;
+                    
+                    todayTrans.forEach(t => {
+                        const row = document.createElement('div');
+                        row.className = 'receipt-row';
+                        
+                        // 支出显示正常数字，收入显示 (CREDIT) 或负号，为了像小票，我们只累加“消费”
+                        let priceStr = t.amount.toFixed(2);
+                        if (t.type === 'income') {
+                            priceStr = `+${priceStr}`; // 收入
+                        } else {
+                            totalExpense += t.amount;
+                        }
+                        
+                        // 截断过长的备注或分类
+                        let name = t.note || t.category;
+                        
+                        row.innerHTML = `
+                            <span class="receipt-name">${name}</span>
+                            <span class="receipt-price">${priceStr}</span>
+                        `;
+                        listContainer.appendChild(row);
+                    });
+                    
+                    totalEl.innerText = totalExpense.toFixed(2);
+                    countEl.innerText = todayTrans.length;
                 }
                 
-                this.renderStatsList(selector.value || currentMonthKey);
+                modal.classList.add('active');
             }
+
+
+            // --- Stats Modal ---
+openStatsModal() {
+    const modal = document.getElementById('stats-modal');
+    modal.classList.add('active');
+
+    // 重置搜索和分类筛选状态
+    this._statsCategoryFilter = 'all';
+    const searchInput = document.getElementById('stats-search-input');
+    if (searchInput) searchInput.value = '';
+
+    this.populateMonthSelector();
+    this.populateStatsAccountSelector();
+    
+    const now = new Date();
+    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    
+    const selector = document.getElementById('month-selector');
+    if ([...selector.options].some(opt => opt.value === currentMonthKey)) {
+        selector.value = currentMonthKey;
+    } else if (selector.options.length > 0) {
+            selector.value = selector.options[0].value;
+    }
+    
+    this.renderStatsList(selector.value || currentMonthKey);
+}
+
             
             populateMonthSelector() {
                 const selector = document.getElementById('month-selector');
@@ -2351,94 +3029,252 @@ startQRLongPress(e, qr) {
                 });
             }
 
-            renderStatsList(monthKey) {
-                const container = document.getElementById('stats-list-container');
-                const summaryContainer = document.getElementById('stats-summary-container');
-                container.innerHTML = '';
-                summaryContainer.innerHTML = '';
-                
-                document.getElementById('stats-title-month').innerText = monthKey.replace('-', '年') + '月';
+populateStatsAccountSelector() {
+    const selector = document.getElementById('stats-account-selector');
+    const currentVal = selector.value;
+    
+    selector.innerHTML = '<option value="all">全部账户</option>';
+    
+    this.data.accounts.forEach(acc => {
+        const opt = document.createElement('option');
+        opt.value = acc.name;
+        opt.innerText = acc.name;
+        selector.appendChild(opt);
+    });
 
-                const filteredList = this.data.transactions.filter(t => {
-                    const date = new Date(t.date);
-                    const tMonthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-                    return tMonthKey === monthKey;
-                }).sort((a, b) => new Date(b.date) - new Date(a.date)); 
-                
-                // 1. 计算总收支
-                const totalExpense = filteredList
-                    .filter(t => t.type === 'expense')
-                    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
-                const totalIncome = filteredList
-                    .filter(t => t.type === 'income')
-                    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
-                    
-                summaryContainer.innerHTML = `
-                    <div class="stats-item">
-                        <div class="stats-label">本月总支出</div>
-                        <div class="stats-amount stats-expense">- ${totalExpense.toFixed(2)}</div>
-                    </div>
-                    <div class="stats-item" style="border-left: 1px solid #EEE;">
-                        <div class="stats-label">本月总收入</div>
-                        <div class="stats-amount stats-income">+ ${totalIncome.toFixed(2)}</div>
-                    </div>
-                `;
-
-                if (filteredList.length === 0) {
-                    container.innerHTML = '<div style="text-align:center;color:#999;padding:40px;">本月暂无记录</div>';
-                    return;
-                }
-
-                const groupedByDay = filteredList.reduce((groups, t) => {
-                    const date = new Date(t.date);
-                    const dayKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-                    (groups[dayKey] = groups[dayKey] || []).push(t);
-                    return groups;
-                }, {});
-
-                Object.keys(groupedByDay).sort().reverse().forEach(dayKey => {
-                    const groupDiv = document.createElement('div');
-                    groupDiv.className = 'stats-day-group';
-                    
-                    const date = new Date(dayKey);
-                    const dateHeader = document.createElement('div');
-                    dateHeader.className = 'stats-date-header';
-                    dateHeader.innerText = `${date.getMonth()+1}月${date.getDate()}日`;
-                    groupDiv.appendChild(dateHeader);
-
-                    groupedByDay[dayKey].forEach(t => {
-                        const date = new Date(t.date);
-                        const timeStr = `${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-                        
-                        const div = document.createElement('div');
-                        div.className = 'stat-item';
-                        div.setAttribute('data-tid', t.id);
-                        
-                        // 长按/右键菜单事件
-                        div.addEventListener('mousedown', (e) => this.startLongPress(e, t), false);
-                        div.addEventListener('touchstart', (e) => this.startLongPress(e, t), { passive: false });
-                        
-                        div.addEventListener('mouseup', this.cancelLongPress, false);
-                        div.addEventListener('touchend', this.cancelLongPress, false);
-                        
-                        div.oncontextmenu = (e) => { e.preventDefault(); this.showStatsContextMenu(e, t); };
+    if ([...selector.options].some(o => o.value === currentVal)) {
+        selector.value = currentVal;
+    } else {
+        selector.value = 'all';
+    }
+}
 
 
-                        div.innerHTML = `
-                            <div class="stat-left">
-                                <div class="stat-cat">${t.category} <span style="font-weight:normal;font-size:12px;color:#999">(${t.account})</span></div>
-                                <div class="stat-note">${t.note || ''}</div>
-                            </div>
-                            <div class="stat-right">
-                                <div class="stat-amt ${t.type==='expense'?'expense-amt':'income-amt'}">${t.type==='expense'?'-':'+'}${t.amount.toFixed(2)}</div>
-                                <div class="stat-date">${timeStr}</div>
-                            </div>
-                        `;
-                        groupDiv.appendChild(div);
-                    });
-                    container.appendChild(groupDiv);
-                });
+renderStatsList(monthKey) {
+    const container = document.getElementById('stats-list-container');
+    const summaryContainer = document.getElementById('stats-summary-container');
+    
+    const accountFilter = document.getElementById('stats-account-selector').value;
+
+    container.innerHTML = '';
+    summaryContainer.innerHTML = '';
+    
+    summaryContainer.style.display = 'flex';
+    summaryContainer.style.flexDirection = 'column'; 
+    summaryContainer.style.gap = '0'; 
+    
+    document.getElementById('stats-title-month').innerText = monthKey.replace('-', '年') + '月';
+
+    // 计算上个月的 monthKey，用于拉取上月预支记录
+    const [selYear, selMonth] = monthKey.split('-').map(Number);
+    let prevYear = selYear, prevMonth = selMonth - 1;
+    if (prevMonth === 0) { prevMonth = 12; prevYear -= 1; }
+    const prevMonthKey = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
+
+    const filteredList = this.data.transactions.filter(t => {
+        const date = new Date(t.date);
+        const tMonthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        
+        const isAccountMatch = accountFilter === 'all' || t.account === accountFilter;
+
+        // 本月自身的记录
+        if (tMonthKey === monthKey && isAccountMatch) return true;
+        // 上月的预支记录也显示在本月（方便对账）
+        if (tMonthKey === prevMonthKey && t.isDeferred === true && isAccountMatch) return true;
+        
+        return false;
+    }).sort((a, b) => new Date(b.date) - new Date(a.date)); 
+
+    // --- 分类筛选芯片渲染 ---
+    const categoryFilterContainer = document.getElementById('stats-category-filter');
+    const allCategories = [...new Set(filteredList.map(t => t.category))].sort();
+    const currentCategoryFilter = this._statsCategoryFilter || 'all';
+    
+    categoryFilterContainer.innerHTML = '';
+    // "全部"芯片
+    const allChip = document.createElement('div');
+    allChip.className = `chip ${currentCategoryFilter === 'all' ? 'active' : ''}`;
+    allChip.innerText = '全部';
+    allChip.style.cssText = 'padding:6px 12px; font-size:13px; white-space:nowrap; flex-shrink:0;';
+    allChip.onclick = () => { this._statsCategoryFilter = 'all'; this.renderStatsList(monthKey); };
+    categoryFilterContainer.appendChild(allChip);
+    
+    allCategories.forEach(cat => {
+        const chip = document.createElement('div');
+        chip.className = `chip ${currentCategoryFilter === cat ? 'active' : ''}`;
+        chip.innerText = cat;
+        chip.style.cssText = 'padding:6px 12px; font-size:13px; white-space:nowrap; flex-shrink:0;';
+        chip.onclick = () => { this._statsCategoryFilter = cat; this.renderStatsList(monthKey); };
+        categoryFilterContainer.appendChild(chip);
+    });
+
+    // --- 搜索过滤 ---
+    const searchInput = document.getElementById('stats-search-input');
+    const searchKeyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+    // 对 filteredList 进行搜索和分类二次过滤（不影响分类芯片的生成）
+    let displayList = filteredList;
+    
+    if (currentCategoryFilter !== 'all') {
+        displayList = displayList.filter(t => t.category === currentCategoryFilter);
+    }
+    
+    if (searchKeyword) {
+        displayList = displayList.filter(t => {
+            const noteMatch = (t.note || '').toLowerCase().includes(searchKeyword);
+            const catMatch = (t.category || '').toLowerCase().includes(searchKeyword);
+            const amountMatch = t.amount.toFixed(2).includes(searchKeyword);
+            return noteMatch || catMatch || amountMatch;
+        });
+    }
+
+    // 区分：上月预支带过来的记录（仅用于对账展示，不计入本月统计）
+    const prevMonthDeferredIds = new Set(
+        filteredList.filter(t => {
+            const d = new Date(t.date);
+            const tk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            return tk === prevMonthKey && t.isDeferred === true;
+        }).map(t => t.id)
+    );
+
+    // 本月总支出/收入：
+    // - 包含上月预支（本月要实际付的）
+    // - 排除本月新标记的预支（那些记到下月才付）
+    const totalExpense = displayList
+        .filter(t => t.type === 'expense' && (!t.isDeferred || prevMonthDeferredIds.has(t.id)))
+        .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+    const totalIncome = displayList
+        .filter(t => t.type === 'income' && (!t.isDeferred || prevMonthDeferredIds.has(t.id)))
+        .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+
+    // 本月预支：只统计当月自己标记的预支（不含上月带过来的）
+    const totalDeferred = displayList
+        .filter(t => t.isDeferred === true && !prevMonthDeferredIds.has(t.id))
+        .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+
+    summaryContainer.innerHTML = `
+        <div style="display:flex; width:100%; border-bottom:1px dashed #EEE; padding-bottom:12px; margin-bottom:12px;">
+            <div class="stats-item" style="flex:1; border-right: 1px solid #EEE;">
+                <div class="stats-label">本月总支出</div>
+                <div class="stats-amount stats-expense">- ${totalExpense.toFixed(2)}</div>
+            </div>
+            <div class="stats-item" style="flex:1;">
+                <div class="stats-label">本月总收入</div>
+                <div class="stats-amount stats-income">+ ${totalIncome.toFixed(2)}</div>
+            </div>
+        </div>
+        
+        <div style="width:100%; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px;">
+            <span style="font-size:13px; color:var(--text-sub);">本月预支 (记下月账)</span>
+            <span style="font-size:16px; font-weight:bold; color:var(--warn-color);">${totalDeferred.toFixed(2)}</span>
+            <i class="fa-regular fa-circle-question" style="color:var(--text-sub); font-size:14px; cursor:pointer;" onclick="app.showDeferredDetails('${monthKey}')"></i>
+        </div>
+    `;
+
+    if (displayList.length === 0) {
+        container.innerHTML = '<div style="text-align:center;color:#999;padding:40px;">暂无匹配记录</div>';
+        return;
+    }
+
+    const groupedByDay = displayList.reduce((groups, t) => {
+        const date = new Date(t.date);
+        const dayKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        (groups[dayKey] = groups[dayKey] || []).push(t);
+        return groups;
+    }, {});
+
+    Object.keys(groupedByDay).sort().reverse().forEach(dayKey => {
+        const groupDiv = document.createElement('div');
+        groupDiv.className = 'stats-day-group';
+        
+        const date = new Date(dayKey);
+        const dateHeader = document.createElement('div');
+        dateHeader.className = 'stats-date-header';
+        dateHeader.innerText = `${date.getMonth()+1}月${date.getDate()}日`;
+        groupDiv.appendChild(dateHeader);
+
+        groupedByDay[dayKey].forEach(t => {
+            const date = new Date(t.date);
+            const timeStr = `${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
+
+            // 判断这条记录是否属于上月预支（即它的实际月份是上个月，且 isDeferred）
+            const tDate = new Date(t.date);
+            const tMonthKey = `${tDate.getFullYear()}-${String(tDate.getMonth() + 1).padStart(2, '0')}`;
+            const isFromPrevMonth = (tMonthKey === prevMonthKey && t.isDeferred === true);
+
+            const div = document.createElement('div');
+            div.className = 'stat-item';
+            div.setAttribute('data-tid', t.id);
+
+            let deferredBadge = '';
+            if (isFromPrevMonth) {
+                // 上月预支显示在本月：灰色已付标签
+                deferredBadge = `<span style="font-size:12px; color:#888; background:#EAEAEA; border-radius:4px; padding:1px 5px; margin-left:5px;"><i class="fa-solid fa-rotate-left"></i> 上月预支</span>`;
+            } else if (t.isDeferred) {
+                deferredBadge = `<span style="font-size:12px; color:var(--warn-color); border:1px solid var(--warn-color); border-radius:4px; padding:0 3px; margin-left:5px;"><i class="fa-solid fa-clock"></i> 下月付</span>`;
+            } else if (t.noBalanceUpdate) {
+                deferredBadge = `<span style="font-size:12px; color:#999; background:#EEE; border-radius:4px; padding:0 3px; margin-left:5px;">不扣余额</span>`;
             }
+            
+            div.addEventListener('mousedown', (e) => this.startLongPress(e, t), false);
+            div.addEventListener('touchstart', (e) => this.startLongPress(e, t), { passive: false });
+            div.addEventListener('mouseup', this.cancelLongPress, false);
+            div.addEventListener('touchend', this.cancelLongPress, false);
+            div.oncontextmenu = (e) => { e.preventDefault(); this.showStatsContextMenu(e, t); };
+
+            div.innerHTML = `
+                <div class="stat-left">
+                    <div class="stat-cat">${t.category} ${deferredBadge} <span style="font-weight:normal;font-size:12px;color:#999">(${t.account})</span></div>
+                    <div class="stat-note">${t.note || ''}</div>
+                </div>
+                <div class="stat-right">
+                    <div class="stat-amt ${t.type==='expense'?'expense-amt':'income-amt'}">${t.type==='expense'?'-':'+'}${t.amount.toFixed(2)}</div>
+                    <div class="stat-date">${timeStr}</div>
+                </div>
+            `;
+            groupDiv.appendChild(div);
+        });
+        container.appendChild(groupDiv);
+    });
+}
+
+
+
+
+            async showDeferredDetails(monthKey) {
+                const deferredList = this.data.transactions.filter(t => {
+                    const date = new Date(t.date);
+                    const tKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                    return tKey === monthKey && t.isDeferred === true;
+                });
+                
+                if (deferredList.length === 0) {
+                    return this.showAlert("本月没有预支账单。");
+                }
+                
+                // 简单的展示，或者复用 qr-group-modal 的样式
+                let html = '<div style="max-height:300px; overflow-y:auto;">';
+                deferredList.forEach(t => {
+                    html += `
+                        <div style="display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid #eee;">
+                            <div>
+                                <div style="font-weight:bold;">${t.category}</div>
+                                <div style="font-size:12px; color:#999;">${t.note || '无备注'}</div>
+                            </div>
+                            <div style="color:var(--warn-color); font-weight:bold;">-${parseFloat(t.amount).toFixed(2)}</div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                
+                // 借用 Dialog Modal 显示
+                document.getElementById('dialog-title').innerText = "本月预支明细 (下月扣款)";
+                document.getElementById('dialog-msg').innerHTML = html;
+                document.getElementById('dialog-input-container').style.display = 'none';
+                document.getElementById('dialog-btn-container').innerHTML = '<button class="btn-dialog btn-dialog-confirm" onclick="document.getElementById(\'dialog-modal\').classList.remove(\'active\')">关闭</button>';
+                document.getElementById('dialog-modal').classList.add('active');
+            }
+
             
             // 长按事件处理 (账单明细)
             longPressTimer = null;
@@ -2558,14 +3394,16 @@ startQRLongPress(e, qr) {
                 const note = document.getElementById('form-note').value;
                 const catEl = document.querySelector('#category-chips .active');
                 const accEl = document.querySelector('#account-chips .active');
-                const noBalanceUpdate = document.getElementById('option-balance').children[1].classList.contains('active');
+                // 修复：之前这里只读取了"不扣余额"按钮（children[1]），没有处理"记到下月"，
+                // 现在统一改用 getOptionBalanceState()，和其他保存入口保持一致。
+                const { noBalanceUpdate, isDeferred } = this.getOptionBalanceState();
 
                 if (!amount || amount <= 0) return this.showAlert('请输入有效金额');
                 if (!accEl) return this.showAlert('请选择账户');
 
                 const newData = { 
                     type, amount, category: catEl ? catEl.innerText : '其他', 
-                    account: accEl.innerText, note, noBalanceUpdate, 
+                    account: accEl.innerText, note, noBalanceUpdate, isDeferred,
                     date: oldTransaction.date, id: oldTransaction.id 
                 };
                 
@@ -2584,6 +3422,9 @@ startQRLongPress(e, qr) {
                 if (tIndex !== -1) {
                     this.data.transactions[tIndex] = newData;
                 }
+
+                // 4. 修复：把改动同步回首页聊天记录里对应的卡片，否则首页那条气泡还是旧数据
+                this.syncTransactionToChatHistory(transactionId, newData);
                 
                 this.saveData();
                 this.initUI();
@@ -2608,183 +3449,668 @@ startQRLongPress(e, qr) {
                 if (chatIndex !== -1) {
                     const msg = this.data.chatHistory[chatIndex];
                     
-                    if (Array.isArray(msg.transactionId)) { // 多笔交易
+                    // 判断是否为多笔交易中的一笔 (逻辑保持不变)
+                    let shouldDeleteMsg = true;
+                    if (Array.isArray(msg.transactionId)) { 
+                        const removeIdx = msg.transactionId.indexOf(transactionId);
                         const newIds = msg.transactionId.filter(id => id !== transactionId);
-                        if (newIds.length === 0) {
-                            let userMsgIndex = -1;
-                            if (msg.userText) { userMsgIndex = this.data.chatHistory.findIndex(m => m.role === 'user' && m.text === msg.userText); }
-                            if (userMsgIndex !== -1) this.data.chatHistory.splice(userMsgIndex, 1);
-                            this.data.chatHistory.splice(chatIndex, 1);
-                        } else {
+                        if (newIds.length > 0) {
                             msg.transactionId = newIds; 
                              if (Array.isArray(msg.cardData)) {
-                                 msg.cardData = msg.cardData.filter(d => !d.id || d.id !== transactionId);
+                                 // 优先按id精确删除；如果是历史遗留数据(卡片id从未和真实交易id同步过)，
+                                 // 按它在原 transactionId 数组里的位置兜底删除，避免删了交易但卡片还留在聊天里
+                                 const hasMatchingId = msg.cardData.some(d => d.id === transactionId);
+                                 if (hasMatchingId) {
+                                     msg.cardData = msg.cardData.filter(d => d.id !== transactionId);
+                                 } else if (removeIdx !== -1) {
+                                     msg.cardData = msg.cardData.filter((d, i) => i !== removeIdx);
+                                 }
                              }
+                             shouldDeleteMsg = false; // 还有其他交易关联这条消息，不删除消息体
                         }
-                    } else {
-                        // 单笔交易，删除 AI 消息和关联的用户消息
-                        let userMsgIndex = -1;
-                        if (msg.userText) { 
-                            userMsgIndex = this.data.chatHistory.findIndex(m => m.role === 'user' && m.text === msg.userText);
-                        } else if (msg.text.startsWith('快捷记账已确认：')) {
-                            userMsgIndex = this.data.chatHistory.findIndex(m => m.role === 'user' && m.text === msg.text.replace('快捷记账已确认：', '快捷记账: '));
-                        } else if (msg.text === '手动记账已确认：') {
-                            userMsgIndex = this.data.chatHistory.findIndex(m => m.role === 'user' && m.text === '手动记账');
+                    }
+
+                    if (shouldDeleteMsg) {
+                        // 逻辑优化：使用位置判断来删除关联的用户消息
+                        if (chatIndex > 0 && this.data.chatHistory[chatIndex - 1].role === 'user') {
+                             this.data.chatHistory.splice(chatIndex - 1, 2); // 删除一对
+                        } else {
+                             this.data.chatHistory.splice(chatIndex, 1);
                         }
-                        
-                        if (userMsgIndex !== -1) this.data.chatHistory.splice(userMsgIndex, 1);
-                        this.data.chatHistory.splice(chatIndex, 1);
                     }
                 }
-
 
                 this.saveData();
                 this.updateHeader();
                 this.renderChatHistory();
             }
+
             
-            // --- Chart Modal Logic ---
+            // --- Chart Modal Logic (全面升级版) ---
+            
             openChartModal() {
                 const modal = document.getElementById('chart-modal');
                 const monthKey = document.getElementById('month-selector').value;
                 document.getElementById('chart-month-display').innerText = monthKey.replace('-', '年') + '月';
                 
+                // 1. 获取本月数据用于饼图
                 const filteredList = this.data.transactions.filter(t => {
                     const date = new Date(t.date);
                     const tMonthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
                     return tMonthKey === monthKey;
                 });
                 
-                // 确保每次打开都重新创建 canvas 元素
+                // 2. 获取近6个月数据用于折线图
+                const trendData = this.getLast6MonthsData();
+
+                // 3. (新增) 获取账户统计数据
+                const accountData = this.getMonthlyAccountStats(filteredList);
+
+                // 4. 重置并渲染
                 this.resetChartContainers();
                 
+                // 注册插件 (防止未自动注册)
+                if (typeof ChartDataLabels !== 'undefined') {
+                    Chart.register(ChartDataLabels);
+                }
+
+                // 渲染饼图
                 this.renderCharts(filteredList);
+                // 渲染折线图
+                this.renderTrendChart(trendData);
+                // (新增) 渲染账户柱状图
+                this.renderAccountChart(accountData);
+
                 modal.classList.add('active');
             }
-            
-            // 修复 Bug 2: 饼图无法再次点击的关键步骤
-            resetChartContainers() {
-                const expenseContainer = document.getElementById('expense-chart-container');
-                const incomeContainer = document.getElementById('income-chart-container');
-                
-                if (this.chartInstances.expense) {
-                    this.chartInstances.expense.destroy();
-                    this.chartInstances.expense = null;
-                }
-                if (this.chartInstances.income) {
-                    this.chartInstances.income.destroy();
-                    this.chartInstances.income = null;
-                }
-                
-                // 清空并重新创建 canvas
-                expenseContainer.innerHTML = '<canvas id="expense-chart"></canvas>';
-                incomeContainer.innerHTML = '<canvas id="income-chart"></canvas>';
-            }
 
             
-            renderCharts(transactions) {
-                // 1. 准备支出数据
-                const expenseData = transactions
-                    .filter(t => t.type === 'expense')
-                    .reduce((acc, t) => {
-                        acc[t.category] = (acc[t.category] || 0) + parseFloat(t.amount);
-                        return acc;
-                    }, {});
-
-                // 2. 准备收入数据
-                const incomeData = transactions
-                    .filter(t => t.type === 'income')
-                    .reduce((acc, t) => {
-                        acc[t.category] = (acc[t.category] || 0) + parseFloat(t.amount);
-                        return acc;
-                    }, {});
+            // 获取近6个月的数据
+            getLast6MonthsData() {
+                const labels = [];
+                const incomeData = [];
+                const expenseData = [];
+                
+                const today = new Date();
+                
+                // 循环前推 5 个月 + 当前月
+                for (let i = 5; i >= 0; i--) {
+                    const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+                    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
                     
-                // 3. 绘制支出饼图
-                const expenseCategories = Object.keys(expenseData);
-                const expenseAmounts = Object.values(expenseData);
-                const expenseChartEl = document.getElementById('expense-chart');
-                const expenseContainer = document.getElementById('expense-chart-container');
-                
-                if (expenseAmounts.length > 0) {
-                    this.chartInstances.expense = new Chart(expenseChartEl, this.createDoughnutConfig('支出', expenseCategories, expenseAmounts));
-                } else {
-                    expenseContainer.innerHTML = '<p style="text-align:center; padding: 20px;">本月无支出记录。</p>';
+                    // 格式化标签为 "X月"
+                    labels.push(`${d.getMonth() + 1}月`);
+                    
+                    // 统计该月总额
+                    const monthlyTrans = this.data.transactions.filter(t => {
+                        const tDate = new Date(t.date);
+                        const tKey = `${tDate.getFullYear()}-${String(tDate.getMonth() + 1).padStart(2, '0')}`;
+                        return tKey === key;
+                    });
+                    
+                    const inc = monthlyTrans.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+                    const exp = monthlyTrans.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                    
+                    incomeData.push(inc);
+                    expenseData.push(exp);
                 }
-
-
-                // 4. 绘制收入饼图
-                const incomeCategories = Object.keys(incomeData);
-                const incomeAmounts = Object.values(incomeData);
-                const incomeChartEl = document.getElementById('income-chart');
-                const incomeContainer = document.getElementById('income-chart-container');
                 
-                if (incomeAmounts.length > 0) {
-                    this.chartInstances.income = new Chart(incomeChartEl, this.createDoughnutConfig('收入', incomeCategories, incomeAmounts, true));
-                } else {
-                    incomeContainer.innerHTML = '<p style="text-align:center; padding: 20px;">本月无收入记录。</p>';
-                }
+                return { labels, incomeData, expenseData };
             }
-            
-            // Chart.js 配置函数
-            createDoughnutConfig(title, labels, data, isIncome = false) {
-                const colors = this.generateChartColors(labels.length, isIncome);
-                return {
-                    type: 'doughnut',
+
+            resetChartContainers() {
+                // 销毁旧实例 (新增了 account)
+                ['expense', 'income', 'trend', 'account'].forEach(key => {
+                    if (this.chartInstances[key]) {
+                        this.chartInstances[key].destroy();
+                        this.chartInstances[key] = null;
+                    }
+                });
+
+                // 重建 DOM (新增了 account-chart)
+                document.getElementById('expense-chart-container').innerHTML = '<canvas id="expense-chart"></canvas>';
+                document.getElementById('income-chart-container').innerHTML = '<canvas id="income-chart"></canvas>';
+                document.getElementById('trend-chart-container').innerHTML = '<canvas id="trend-chart"></canvas>';
+                const accContainer = document.getElementById('account-chart-container');
+                if(accContainer) accContainer.innerHTML = '<canvas id="account-chart"></canvas>';
+            }
+
+
+            // 渲染折线图 (数值常驻版)
+            renderTrendChart(data) {
+                const ctx = document.getElementById('trend-chart');
+                this.chartInstances.trend = new Chart(ctx, {
+                    type: 'line',
                     data: {
-                        labels: labels,
-                        datasets: [{
-                            data: data,
-                            backgroundColor: colors.background,
-                            borderColor: colors.border,
-                            borderWidth: 1
-                        }]
+                        labels: data.labels,
+                        datasets: [
+                            {
+                                label: '支出',
+                                data: data.expenseData,
+                                borderColor: '#E57373', // 铁锈红
+                                backgroundColor: 'rgba(229, 115, 115, 0.1)',
+                                tension: 0.3,
+                                pointRadius: 4,
+                                pointBackgroundColor: '#fff',
+                                pointBorderWidth: 2,
+                                fill: true
+                            },
+                            {
+                                label: '收入',
+                                data: data.incomeData,
+                                borderColor: '#2E7D32', // 森林绿
+                                backgroundColor: 'rgba(46, 125, 50, 0.1)',
+                                tension: 0.3,
+                                pointRadius: 4,
+                                pointBackgroundColor: '#fff',
+                                pointBorderWidth: 2,
+                                fill: true
+                            }
+                        ]
                     },
+                    plugins: [ChartDataLabels], // 启用标签插件
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
-                            legend: {
-                                position: 'right',
-                                labels: {
-                                    boxWidth: 15
-                                }
+                            legend: { position: 'top', align: 'end', labels: { boxWidth: 12, usePointStyle: true } },
+                            // --- 数值标签配置 ---
+                            datalabels: {
+                                display: function(context) {
+                                    return context.dataset.data[context.dataIndex] > 0; // 0值不显示，保持页面干净
+                                },
+                                align: 'top',       // 显示在点上方
+                                anchor: 'end',      // 锚点在点外部
+                                offset: 4,          // 距离点的距离
+                                color: function(context) {
+                                    return context.dataset.borderColor; // 颜色跟随线条
+                                },
+                                font: {
+                                    weight: 'bold',
+                                    size: 10
+                                },
+                                formatter: Math.round // 取整显示，如果想显示小数去掉这行即可
+                            }
+                        },
+                        scales: {
+                            y: { 
+                                beginAtZero: true, 
+                                grid: { color: '#F0F5F2' }, 
+                                border: { display: false },
+                                ticks: { display: false } // 既然有点上数值了，Y轴刻度可以隐藏，让图表更清爽
                             },
-                            tooltip: {
-                                callbacks: {
-                                    label: function(context) {
-                                        let label = context.label || '';
-                                        if (label) label += ': ';
-                                        if (context.parsed !== null) {
-                                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                            const percentage = ((context.parsed / total) * 100).toFixed(1) + '%';
-                                            label += '¥' + context.parsed.toFixed(2) + ' (' + percentage + ')';
-                                        }
-                                        return label;
-                                    }
-                                }
-                            },
-                            title: { display: false }
+                            x: { grid: { display: false } }
+                        },
+                        interaction: {
+                            mode: 'index',
+                            intersect: false,
                         }
                     }
-                };
+                });
             }
-            
-            // 简单颜色生成器
-            generateChartColors(count, isIncome) {
-                const baseColors = isIncome ? 
-                    ['#7FB096', '#A1D9B5', '#60A56E', '#4CAF50', '#8BC34A'] : // 绿色系
-                    ['#FF6B6B', '#FFB7B2', '#FF8800', '#FFCDD2', '#FFECB3']; // 红色系/暖色系
 
+            // (新增) 获取本月各账户收支统计
+            getMonthlyAccountStats(transactions) {
+                const labels = this.data.accounts.map(a => a.name);
+                const expenseData = [];
+                const incomeData = [];
+
+                this.data.accounts.forEach(acc => {
+                    // 筛选该账户下的所有交易
+                    const accTrans = transactions.filter(t => t.account === acc.name);
+                    
+                    const exp = accTrans.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                    const inc = accTrans.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+                    
+                    expenseData.push(exp);
+                    incomeData.push(inc);
+                });
+
+                return { labels, expenseData, incomeData };
+            }
+
+            // 替换整个 renderAccountChart 方法
+            renderAccountChart(data) {
+                const ctx = document.getElementById('account-chart');
+                if(!ctx) return;
+                
+                this.chartInstances.account = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.labels,
+                        datasets: [
+                            {
+                                label: '支出',
+                                data: data.expenseData,
+                                backgroundColor: '#E57373',
+                                borderRadius: 4,
+                                barPercentage: 0.6,
+                                categoryPercentage: 0.8
+                            },
+                            {
+                                label: '收入',
+                                data: data.incomeData,
+                                backgroundColor: '#2E7D32',
+                                borderRadius: 4,
+                                barPercentage: 0.6,
+                                categoryPercentage: 0.8
+                            }
+                        ]
+                    },
+                    plugins: [ChartDataLabels],
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: {
+                            padding: { top: 25 }
+                        },
+                        plugins: {
+                            legend: { position: 'top', align: 'end', labels: { boxWidth: 12, usePointStyle: true } },
+                            // --- 新增：修复黑色浮窗没有人民币标识的问题 ---
+tooltip: {
+    callbacks: {
+        label: function(context) {
+            let label = context.dataset.label || '';
+            if (label) {
+                label += ': ';
+            }
+            if (context.parsed.y !== null) {
+                // 修改点：加上 .toFixed(2) 强制保留两位小数
+                label += '¥' + parseFloat(context.parsed.y).toFixed(2);
+            }
+            return label;
+        }
+    }
+},
+                            // ----------------------------------------
+                            datalabels: {
+                                display: function(context) {
+                                     return context.dataset.data[context.dataIndex] > 0;
+                                },
+                                anchor: 'end',
+                                align: 'top',
+                                offset: 0,
+                                color: function(context) {
+                                     return context.dataset.backgroundColor;
+                                },
+                                font: { weight: 'bold', size: 10 },
+                                formatter: Math.round
+                            }
+                        },
+                        scales: {
+                            y: { 
+                                beginAtZero: true, 
+                                grid: { color: '#F0F5F2' }, 
+                                border: { display: false },
+                                ticks: { display: false }
+                            },
+                            x: { 
+                                grid: { display: false },
+                                ticks: { font: { size: 11 } }
+                            }
+                        }
+                    }
+                });
+            }
+
+  
+                      
+            // 渲染饼图 (交互优化版：再次点击关闭浮窗)
+            renderCharts(transactions) {
+                // 1. 数据处理
+                const processData = (type) => {
+                    const dataObj = transactions
+                        .filter(t => t.type === type)
+                        .reduce((acc, t) => {
+                            acc[t.category] = (acc[t.category] || 0) + parseFloat(t.amount);
+                            return acc;
+                        }, {});
+                    return { keys: Object.keys(dataObj), values: Object.values(dataObj) };
+                };
+
+                const exp = processData('expense');
+                const inc = processData('income');
+
+                // 2. 自定义插件：复古油画风蜘蛛腿
+                const spiderLegendPlugin = {
+                    id: 'spiderLegend',
+                    afterDraw: (chart) => {
+                        const { ctx, chartArea: { width, height, top, left } } = chart;
+                        ctx.save();
+                        ctx.font = 'bold 11px "Microsoft YaHei", sans-serif';
+                        ctx.textBaseline = 'middle';
+
+                        const dataset = chart.data.datasets[0];
+                        const meta = chart.getDatasetMeta(0);
+                        const total = dataset.data.reduce((a, b) => a + b, 0);
+                        const center = { x: left + width / 2, y: top + height / 2 };
+                        const outerRadius = meta.data[0].outerRadius;
+
+                        const labelsData = [];
+
+                        meta.data.forEach((element, index) => {
+                            const value = dataset.data[index];
+                            if (value === 0) return;
+
+                            const angle = (element.startAngle + element.endAngle) / 2;
+                            const isRight = Math.cos(angle) >= 0;
+                            const startX = center.x + Math.cos(angle) * outerRadius;
+                            const startY = center.y + Math.sin(angle) * outerRadius;
+                            const elbowRadius = outerRadius + 20;
+                            const idealY = center.y + Math.sin(angle) * elbowRadius;
+
+                            labelsData.push({
+                                index, value, color: dataset.backgroundColor[index],
+                                isRight, start: { x: startX, y: startY }, targetY: idealY
+                            });
+                        });
+
+                        const leftLabels = labelsData.filter(d => !d.isRight).sort((a, b) => a.targetY - b.targetY);
+                        const rightLabels = labelsData.filter(d => d.isRight).sort((a, b) => a.targetY - b.targetY);
+
+                        const resolveCollisions = (list) => {
+                            const minSpacing = 20;
+                            const containerHeight = height + top;
+                            for (let i = 1; i < list.length; i++) {
+                                const prev = list[i - 1];
+                                const curr = list[i];
+                                if (curr.targetY - prev.targetY < minSpacing) {
+                                    curr.targetY = prev.targetY + minSpacing;
+                                }
+                            }
+                            if (list.length > 0) {
+                                const last = list[list.length - 1];
+                                if (last.targetY > containerHeight - 10) {
+                                    const offset = last.targetY - (containerHeight - 10);
+                                    list.forEach(item => item.targetY -= offset);
+                                }
+                            }
+                        };
+
+                        resolveCollisions(leftLabels);
+                        resolveCollisions(rightLabels);
+
+                        [...leftLabels, ...rightLabels].forEach(item => {
+                            const elbowX = center.x + (item.isRight ? 1 : -1) * (outerRadius + 15);
+                            const lineLength = 20;
+                            const endX = elbowX + (item.isRight ? 1 : -1) * lineLength;
+                            const endY = item.targetY;
+
+                            ctx.beginPath();
+                            ctx.lineWidth = 1;
+                            ctx.strokeStyle = item.color;
+                            ctx.moveTo(item.start.x, item.start.y);
+                            ctx.lineTo(elbowX, endY);
+                            ctx.lineTo(endX, endY);
+                            ctx.stroke();
+
+                            const percentage = (item.value * 100 / total).toFixed(1) + '%';
+                            const labelText = chart.data.labels[item.index];
+                            const textX = item.isRight ? (endX + 4) : (endX - 4);
+                            const textAlign = item.isRight ? 'left' : 'right';
+
+                            ctx.fillStyle = item.color;
+                            ctx.textAlign = textAlign;
+                            ctx.fillText(`${labelText} ${percentage}`, textX, endY);
+                        });
+                        ctx.restore();
+                    }
+                };
+
+                // 公共配置
+                const createConfig = (title, labels, data, isIncome) => {
+                    const colors = this.generateChartColors(labels.length, isIncome);
+                    return {
+                        type: 'doughnut',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                data: data,
+                                backgroundColor: colors.background,
+                                borderColor: colors.border,
+                                borderWidth: 2,
+                                hoverOffset: 4
+                            }]
+                        },
+                        plugins: [spiderLegendPlugin],
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            layout: {
+                                padding: { top: 40, bottom: 40, left: 120, right: 120 }
+                            },
+                            // --- 核心修改：点击交互逻辑 ---
+                            onClick: (e, elements, chart) => {
+                                if (!elements || elements.length === 0) {
+                                    chart._lastActiveIndex = null;
+                                    return;
+                                }
+                                const activeIndex = elements[0].index;
+                                
+                                // 如果点击的是上一次激活的同一个扇区
+                                if (chart._lastActiveIndex === activeIndex) {
+                                    // 手动清除激活状态和 Tooltip
+                                    chart.setActiveElements([]); 
+                                    chart.tooltip.setActiveElements([], {x: 0, y: 0});
+                                    chart.update();
+                                    chart._lastActiveIndex = null; // 重置状态
+                                } else {
+                                    // 记录当前激活的扇区
+                                    chart._lastActiveIndex = activeIndex;
+                                }
+                            },
+                            // ---------------------------
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { 
+                                    enabled: true,
+                                    callbacks: {
+                                        label: function(context) {
+                                            let label = context.label || '';
+                                            if (label) label += ': ';
+                                            if (context.parsed !== null) {
+                                                label += '¥' + context.parsed.toFixed(2);
+                                            }
+                                            return label;
+                                        }
+                                    }
+                                }, 
+                                datalabels: { display: false } // 饼图禁用 datalabels (因为用了蜘蛛腿)
+                            }
+                        }
+                    };
+                };
+
+                // 绘制支出图
+                const expContainer = document.getElementById('expense-chart-container');
+                if (exp.values.length > 0) {
+                    this.chartInstances.expense = new Chart(document.getElementById('expense-chart'), createConfig('支出', exp.keys, exp.values, false));
+                } else {
+                    expContainer.innerHTML = '<p style="text-align:center; padding: 60px; color:#ccc;">本月无支出记录</p>';
+                }
+
+                // 绘制收入图
+                const incContainer = document.getElementById('income-chart-container');
+                if (inc.values.length > 0) {
+                    this.chartInstances.income = new Chart(document.getElementById('income-chart'), createConfig('收入', inc.keys, inc.values, true));
+                } else {
+                    incContainer.innerHTML = '<p style="text-align:center; padding: 60px; color:#ccc;">本月无收入记录</p>';
+                }
+            }
+
+
+            
+            // 颜色生成器 (去雾感 + 复古油画风 + 深邃森林绿)
+            generateChartColors(count, isIncome) {
+                // 支出配色：复古油画色系
+                // 特点：颜色扎实、不飘、不荧光，像干透的油画颜料
+                const expenseColors = [
+                    '#E57373', // 铁锈红 (比粉红更实)
+                    '#5C9EAD', // 普鲁士蓝灰 (很有质感)
+                    '#E6B422', // 姜黄 (很正的复古黄)
+                    '#7986CB', // 靛青
+                    '#8D6E63', // 熟褐 (咖啡色)
+                    '#78909C', // 蓝灰
+                    '#D4E157', // 橄榄黄
+                    '#FF7043', // 陶土色
+                    '#26A69A', // 绿松石
+                    '#AB47BC', // 绛紫
+                    '#5D4037', // 深褐
+                    '#FFA726', // 橘黄
+                    '#42A5F5', // 矢车菊蓝
+                    '#66BB6A', // 草绿 (深)
+                    '#EC407A', // 玫红 (暗)
+                    '#7E57C2', // 深紫罗兰
+                    '#29B6F6', // 湖蓝
+                    '#9CCC65', // 嫩草绿 (暗)
+                    '#FFCA28', // 琥珀
+                    '#BDBDBD'  // 这里的灰是实灰，不是雾霾灰
+                ];
+
+                // 收入配色：深邃森林/苔藓色系 (用户指定：更深、饱和度更低)
+                // 这种绿色给人的感觉是：稳重、积蓄、财富
+                const incomeColors = [
+                    '#2E7D32', // 森林绿 (主色，非常深邃)
+                    '#388E3C', // 墨绿
+                    '#558B2F', // 苔藓绿 (偏黄的深绿)
+                    '#43A047', // 蕨绿
+                    '#00695C', // 青黛 (偏蓝黑的绿)
+                    '#607D8B', // 蓝灰绿 (极低饱和度)
+                    '#455A64', // 深岩灰绿
+                    '#33691E', // 橄榄深绿
+                    '#827717', // 枯叶绿
+                    '#1B5E20'  // 极深绿 (作为点缀)
+                ];
+
+                const baseList = isIncome ? incomeColors : expenseColors;
                 let background = [];
                 let border = [];
+
                 for(let i = 0; i < count; i++) {
-                    const baseColor = baseColors[i % baseColors.length];
-                    background.push(baseColor);
-                    // 边框使用更深的颜色
-                    border.push(isIncome ? '#5F8C76' : '#FF6B6B'); 
+                    // 循环取色
+                    const color = baseList[i % baseList.length];
+                    background.push(color);
+                    border.push('#FFFFFF'); // 依然保留白色描边，像切开的蛋糕，干净利落
                 }
                 return { background, border };
             }
+
+
+            // --- 新增：数据导出与导入功能 ---
+
+            // 方式一：复制数据到剪贴板 (APK首选)
+            async exportDataCopy() {
+                const dataStr = JSON.stringify(this.data);
+                try {
+                    // 尝试使用现代 API
+                    await navigator.clipboard.writeText(dataStr);
+                    this.showAlert("✅ 数据已复制到剪贴板！\n您可以将其粘贴到微信、备忘录或其他地方保存。");
+                } catch (err) {
+                    // 如果现代 API 失败（部分旧 WebView），使用传统方法
+                    const textArea = document.createElement("textarea");
+                    textArea.value = dataStr;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    try {
+                        document.execCommand('copy');
+                        this.showAlert("✅ 数据已复制到剪贴板！");
+                    } catch (e) {
+                        this.showAlert("❌ 复制失败，请手动截图或尝试“下载文件”。");
+                    }
+                    document.body.removeChild(textArea);
+                }
+            }
+
+            // 方式二：下载 JSON 文件 (浏览器首选)
+            exportDataFile() {
+                const dataStr = JSON.stringify(this.data, null, 2); // 美化一下格式
+                const blob = new Blob([dataStr], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                const date = new Date().toISOString().split('T')[0];
+                a.download = `Rainy记账备份_${date}.json`;
+                document.body.appendChild(a);
+                a.click();
+                
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                }, 0);
+            }
+
+            // 导入功能：触发弹窗
+            async triggerImport() {
+                const result = await this.showDialog({
+                    title: "恢复数据",
+                    message: "请将备份的数据（一串很长的代码）粘贴到下方输入框中。\n⚠️ 注意：这将覆盖当前所有数据！",
+                    hasInput: true,
+                    confirmText: "确认恢复",
+                    cancelText: "取消",
+                    danger: true 
+                });
+
+                if (result && typeof result === 'string' && result.trim() !== '') {
+                    this.importData(result);
+                }
+            }
+
+            // 执行导入
+            // 执行导入 (增强版：自动修复格式错误)
+            importData(jsonStr) {
+                try {
+                    // 1. 基础清理
+                    let cleanStr = jsonStr.trim();
+                    
+                    // 2. 智能提取：只取从第一个 '{' 到最后一个 '}' 之间的内容
+                    // (防止你复制时带上了开头结尾的无关字符)
+                    const firstBrace = cleanStr.indexOf('{');
+                    const lastBrace = cleanStr.lastIndexOf('}');
+                    if (firstBrace !== -1 && lastBrace !== -1) {
+                        cleanStr = cleanStr.substring(firstBrace, lastBrace + 1);
+                    }
+
+                    let parsedData = null;
+                    
+                    try {
+                        // 3. 第一次尝试：标准解析
+                        parsedData = JSON.parse(cleanStr);
+                    } catch (e1) {
+                        console.warn("直接解析失败，尝试自动修复换行符...", e1);
+                        try {
+                            // 4. 第二次尝试：自动修复换行符
+                            // 原理：将文本中因为复制粘贴产生的“硬回车”替换回 JSON 需要的 "\n" 符号
+                            const fixedStr = cleanStr.replace(/[\r\n]+/g, "\\n");
+                            parsedData = JSON.parse(fixedStr);
+                        } catch (e2) {
+                            console.error("修复失败", e2);
+                            throw e2; // 如果还不行，才是真的格式坏了
+                        }
+                    }
+                    
+                    // 5. 数据校验
+                    if (!parsedData.accounts || !parsedData.transactions) {
+                        throw new Error("数据格式不正确，缺少账户或账单信息。");
+                    }
+
+                    // 6. 成功！覆盖数据
+                    this.data = parsedData;
+                    
+                    // 重新做一次数据迁移校验，防止旧版本数据导致报错
+                    this.migrateData(); 
+                    this.saveData();
+                    this.initUI();
+                    this.showAlert("✅ 数据恢复成功！页面将刷新。").then(() => {
+                        location.reload();
+                    });
+
+                } catch (e) {
+                    this.showAlert("❌ 恢复失败：数据无法识别。\n请确保您复制了完整的代码（从 { 开始，到 } 结束）。");
+                    console.error(e);
+                }
+            }
+
 
             closeModal(id) { 
                 document.getElementById(id).classList.remove('active'); 
