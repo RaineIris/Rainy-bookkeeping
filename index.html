@@ -697,7 +697,7 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#7FB096">
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(console.error);</script>
-</head>
+<style>.money-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.money-actions button{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #e2ebe5;border-radius:14px;background:#fff;color:var(--text-main,#39463f);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;transition:background .15s,transform .12s}.money-actions button:active{background:#e8f2eb;transform:scale(.98)}.money-icon{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:10px;background:#e7f1ea;color:#628e77;font-size:15px}.money-chevron{margin-left:auto;color:#9bafa2;font-size:10px}@media(max-width:340px){.money-actions button{gap:5px;padding:8px;font-size:12px}}</style></head>
 <body>
 
     <header>
@@ -727,7 +727,7 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
     </header>
 
 
-<main id="workbench"><section class="quick-work"><div class="work-title" id="qr-heading"></div><div id="quick-reply-area"></div></section><section class="work-entry"><div class="work-title">记一笔</div><div id="home-form"></div></section><section class="work-recent"><div class="work-title">最近记录 <button onclick="app.openStatsModal()">查看全部 ›</button></div><div id="recent-list"></div></section></main><div id="chat-container" hidden style="display:none"></div>
+<main id="workbench"><section class="money-actions" aria-label="资金操作"><button type="button" onclick="app.openSpecial('transfer')"><span class="money-icon"><i class="fa-solid fa-arrow-right-arrow-left"></i></span><span>账户转账</span><i class="fa-solid fa-chevron-right money-chevron"></i></button><button type="button" onclick="app.openSpecial('yield')"><span class="money-icon"><i class="fa-solid fa-seedling"></i></span><span>补记收益</span><i class="fa-solid fa-chevron-right money-chevron"></i></button></section><section class="quick-work"><div class="work-title" id="qr-heading"></div><div id="quick-reply-area"></div></section><section class="work-entry"><div class="work-title">记一笔</div><div id="home-form"></div></section><section class="work-recent"><div class="work-title">最近记录 <button onclick="app.openStatsModal()">查看全部 ›</button></div><div id="recent-list"></div></section></main><div id="chat-container" hidden style="display:none"></div>
     <div class="modal" id="entry-modal">
         <div class="modal-content">
             <div id="entry-nav-controls" style="display: none;">
@@ -743,7 +743,7 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
             <div id="entry-fields"><div class="form-group">
                 <div class="chips" id="type-select">
                     <div class="chip active" data-type="expense" onclick="app.setFormType('expense', app.categoryMemory.expense)">支出</div>
-                    <div class="chip" data-type="income" onclick="app.setFormType('income', app.categoryMemory.income)">收入</div><div class="chip" onclick="app.openSpecial('transfer')">转账</div><div class="chip" onclick="app.openSpecial('yield')">收益</div>
+                    <div class="chip" data-type="income" onclick="app.setFormType('income', app.categoryMemory.income)">收入</div>
                 </div>
             </div>
             <div class="form-group"><label class="form-label">金额</label><input type="number" class="amount-input" id="form-amount" placeholder="0.00"></div>
