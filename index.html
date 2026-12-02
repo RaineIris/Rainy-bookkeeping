@@ -619,7 +619,18 @@ input, textarea {
 .stat-pill:active { transform: scale(0.95); background: rgba(255,255,255,0.8); }
 
         
-    </style>
+     
+.book-switch{border:0;background:transparent;color:var(--primary-dark);font-size:14px;font-weight:600;margin-bottom:8px;padding:4px 0;cursor:pointer}.book-switch i{font-size:10px;margin-left:5px}
+#workbench{flex:1;min-height:0;overflow:auto;padding:18px 20px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+.work-title{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:650;margin-bottom:12px;min-height:24px}.work-title button{border:0;background:none;color:var(--primary-dark);font-size:12px;cursor:pointer}
+#quick-reply-area{display:flex;gap:12px;overflow-x:auto;min-height:108px;height:108px;align-items:flex-start;scrollbar-width:none;padding:0 0 4px}
+.work-qr{flex:0 0 68px;width:68px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--text-main);font-size:12px;cursor:pointer;touch-action:pan-x;user-select:none}
+.work-qr .tile{width:60px;height:60px;border-radius:15px;background:white;display:grid;place-items:center;color:var(--primary-dark);font-size:23px;transition:transform .15s,background .15s}
+.work-qr:active .tile{transform:scale(.95);background:#DDEADF}.work-qr.folder .tile{background:#E4ECE3}.work-qr small{color:var(--text-sub);font-size:11px}.work-qr .qr-name{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.work-entry #home-form{background:white;border-radius:18px;padding:17px;box-shadow:0 3px 14px #7fb09612}.work-entry .amount-input{font-size:30px}.work-entry .form-group{margin-bottom:14px}.work-entry .btn-block{margin-top:8px}.work-recent #recent-list{background:white;border-radius:15px;padding:0 14px}.recent-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid #edf2ee;cursor:pointer}.recent-row:last-child{border:0}.recent-row small{display:block;color:var(--text-sub);margin-top:4px;font-size:11px}.recent-empty{padding:18px 0;color:var(--text-sub);font-size:13px;text-align:center}
+@keyframes qr-enter{from{opacity:.3;transform:translateX(7px)}to{opacity:1;transform:none}}.work-qr{animation:qr-enter .18s ease-out}
+@media(prefers-reduced-motion:reduce){.work-qr{animation:none}}
+</style>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#7FB096">
@@ -629,7 +640,7 @@ input, textarea {
 
     <header>
         <div class="header-top" style="margin-bottom: 5px;"> <div style="flex:1">
-                <div class="total-label">本月净资产 (元)</div>
+                <button class="book-switch" id="book-switch" onclick="app.switchBook()">生活费 <i class="fa-solid fa-chevron-down"></i></button><div class="total-label" id="book-total-label">本月净资产 (元)</div>
                 <div style="display:flex; align-items:center;">
                     <div class="total-amount" id="total-assets">0.00</div>
                     <i class="fa-solid fa-gear settings-btn" onclick="app.openSettingsModal()"></i>
@@ -654,21 +665,7 @@ input, textarea {
     </header>
 
 
-    <div id="chat-container"></div>
-
-    <div class="input-area">
-        <div id="quick-reply-area-wrapper">
-            <div id="quick-reply-area">
-                </div>
-        </div>
-
-        <div class="msg-input-row">
-            <button id="add-btn" onclick="app.openManualModal()"><i class="fa-solid fa-plus"></i></button>
-            <textarea id="msg-input" placeholder="输入消费内容 (如: 奶茶20)" rows="1" oninput="app.autoGrow(this)" onkeypress="if(event.keyCode==13 && !event.shiftKey) { event.preventDefault(); app.sendMessage(); }"></textarea>
-            <button id="send-btn" onclick="app.sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
-        </div>
-    </div>
-
+<main id="workbench"><section class="quick-work"><div class="work-title" id="qr-heading"></div><div id="quick-reply-area"></div></section><section class="work-entry"><div class="work-title">记一笔</div><div id="home-form"></div></section><section class="work-recent"><div class="work-title">最近记录 <button onclick="app.openStatsModal()">查看全部 ›</button></div><div id="recent-list"></div></section></main><div id="chat-container" hidden style="display:none"></div>
     <div class="modal" id="entry-modal">
         <div class="modal-content">
             <div id="entry-nav-controls" style="display: none;">
@@ -681,7 +678,7 @@ input, textarea {
                 <span class="modal-title" id="entry-title">记一笔</span>
                 <span class="close-btn" onclick="app.closeModal('entry-modal')"><i class="fa-solid fa-xmark"></i></span>
             </div>
-            <div class="form-group">
+            <div id="entry-fields"><div class="form-group">
                 <div class="chips" id="type-select">
                     <div class="chip active" data-type="expense" onclick="app.setFormType('expense', app.categoryMemory.expense)">支出</div>
                     <div class="chip" data-type="income" onclick="app.setFormType('income', app.categoryMemory.income)">收入</div>
@@ -701,7 +698,7 @@ input, textarea {
                 </div>
 
             </div> <div class="form-group"><label class="form-label">备注</label><input type="text" class="note-input" id="form-note" placeholder="写点什么..."></div>
-            <button class="btn-block" onclick="app.saveManualEntry()">确认记账</button>
+            <button class="btn-block" onclick="app.saveManualEntry()">确认记账</button></div>
         </div>
     </div>
 
@@ -946,13 +943,14 @@ input, textarea {
 
     <script>
         // 请替换成您自己的 API Key
-        const API_KEY = "gg-gcli-OawY2yjsbJ2RldWkWhMvyHbUQKLUivEnTp8giJN-KFQ";
+        const API_KEY = "";
         const API_URL = "https://gcli.ggchan.dev/v1beta/models/agy-gemini-3-flash:generateContent";
 
         class App {
             constructor() {
                 try {
-                    let saved = JSON.parse(localStorage.getItem('rainy_data'));
+                    this.book = 'life';
+                    let saved = JSON.parse(localStorage.getItem(this.bookKey()));
                     this.data = saved || {};
                     this.migrateData();
                     
@@ -996,7 +994,7 @@ input, textarea {
                 
                 // 2. 确保"存款"账户存在
                 const hasSavings = this.data.accounts.some(a => a.name === '存款');
-                if (!hasSavings) {
+                if (!hasSavings && this.book !== 'savings') {
                     this.data.accounts.push({
                         name: '存款',
                         balance: 0,
@@ -1049,7 +1047,7 @@ input, textarea {
                 });
                 // -----------------------------
 
-                if (this.data.chatHistory.length === 0) {
+                if (false && this.data.chatHistory.length === 0) {
                     this.addHistory({ 
                         role: 'ai', 
                         text: `我是Rainy，您的贴身记账助手！\n\n- 点击右上角的 <i class="fa-solid fa-cloud-rain"></i> 即可查看您的账单明细。\n- 您可以通过两种方式记账：\n  1. 点击左下角的 <i class="fa-solid fa-plus"></i> 进行手动记账。\n  2. 在输入框内直接输入内容，我将尝试为您智能记账。\n- 您可以在输入框上面的位置添加 **快捷指令**，实现一键快速记账！\n\n温馨提示：请在使用前先添加至少一个支付账户哦！` 
@@ -1065,17 +1063,46 @@ input, textarea {
 
             initUI() {
                 this.updateHeader();
-                this.renderChatHistory();
+                this.renderRecent();
                 this.renderQuickReplies();
+                if (!document.getElementById('entry-modal').classList.contains('active')) this.mountHome();
                 
                 this.currentMultiEditData = null;
                 this.currentMultiEditIndex = 0;
             }
 
             saveData() {
-                localStorage.setItem('rainy_data', JSON.stringify(this.data));
+                localStorage.setItem(this.bookKey(), JSON.stringify(this.data));
             }
 
+            bookKey() { return this.book === 'savings' ? 'rainy_savings_data' : 'rainy_data'; }
+            switchBook() {
+                document.activeElement?.blur();
+                this.saveData();
+                this.book = this.book === 'life' ? 'savings' : 'life';
+                const saved = localStorage.getItem(this.bookKey());
+                this.data = saved ? JSON.parse(saved) : (this.book === 'savings' ? {accounts:['微信','支付宝','银行卡'].map(name=>({name,balance:0,targetBalance:0,autoReset:false,includeInAssets:true})),defaultAccount:'微信'} : {});
+                this.qrFolder = null;
+                this.categoryMemory = {expense:null,income:null};
+                this.migrateData();
+                if(this.book==='life') this.checkMonthlyReset();
+                document.getElementById('book-switch').innerHTML=(this.book==='life'?'生活费':'个人存款')+' <i class="fa-solid fa-chevron-down"></i>';
+                document.getElementById('book-total-label').textContent=this.book==='life'?'本月净资产 (元)':'个人存款余额 (元)';
+                this.initUI();
+            }
+            mountHome() {
+                const fields=document.getElementById('entry-fields');
+                document.getElementById('home-form').appendChild(fields);
+                this.currentEditId=null;this.currentEditTransactionId=null;this.currentMultiEditData=null;this.isDeletingCategory=false;
+                this.loadEntryData({type:'expense',amount:0,note:'',category:this.categoryMemory.expense,account:this.data.defaultAccount||this.data.accounts[0]?.name||'',noBalanceUpdate:false});
+                fields.querySelector('.btn-block').onclick=()=>this.saveManualEntry();
+            }
+            renderRecent() {
+                const el=document.getElementById('recent-list'); if(!el)return;el.replaceChildren();
+                const list=[...this.data.transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+                if(!list.length){const p=document.createElement('div');p.className='recent-empty';p.textContent='还没有记账记录';el.append(p);}
+                list.forEach(t=>{const row=document.createElement('div');row.className='recent-row';const left=document.createElement('div');left.textContent=t.note||t.category;const sub=document.createElement('small');sub.textContent=t.category+' · '+t.account+' · '+new Date(t.date).toLocaleDateString('zh-CN');left.append(sub);const amt=document.createElement('strong');amt.textContent=(t.type==='income'?'+':'−')+Number(t.amount).toFixed(2);row.append(left,amt);row.onclick=()=>this.openTransactionEditModal(t.id);el.append(row);});
+            }
             checkMonthlyReset() {
                 const now = new Date();
                 const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -1320,6 +1347,7 @@ input, textarea {
                 this.data.defaultAccount = name;
                 this.saveData();
                 this.updateHeader();
+                if(!document.getElementById('entry-modal').classList.contains('active')) this.renderChips('account-chips',this.data.accounts.map(a=>a.name),name);
             }
             
             // --- 输入框自动增高 ---
@@ -2016,6 +2044,7 @@ input, textarea {
             openManualModal(editMsgId = null) {
                 const modal = document.getElementById('entry-modal');
                 const navControls = document.getElementById('entry-nav-controls');
+                modal.querySelector('.modal-content').appendChild(document.getElementById('entry-fields'));
                 
                 modal.classList.add('active');
                 this.currentEditId = editMsgId;
@@ -2420,6 +2449,7 @@ input, textarea {
             }
 
             async saveManualEntry() {
+                document.activeElement?.blur();
                 // 如果是多笔修改，先保存当前数据，然后执行批量保存
                 if (this.currentMultiEditData) {
                     this.saveCurrentFormToMultiEditData(); // 确保最后一笔也保存了
@@ -2533,58 +2563,17 @@ input, textarea {
 
 // --- Quick Reply Logic ---
 renderQuickReplies() {
-    const container = document.getElementById('quick-reply-area');
-    container.innerHTML = '';
-    
-    // 渲染所有快捷指令（不包括新建按钮，新建按钮放在外层）
-    const groupedQR = this.data.quickReplies.reduce((acc, qr) => {
-        (acc[qr.category] = acc[qr.category] || []).push(qr);
-        return acc;
-    }, {});
-
-    Object.entries(groupedQR).forEach(([category, list]) => {
-        const chip = document.createElement('div');
-        chip.className = 'qr-chip';
-        
-        if (list.length === 1) {
-            const qr = list[0];
-            chip.innerText = qr.name;
-            
-            // 绑定点击事件，用于立即执行记账（修复重点）
-            chip.onclick = (e) => { 
-                e.stopPropagation(); 
-                // 仅在没有长按计时器（即是短按）时才执行记账
-                if (!this.longPressTimer) {
-                   this.executeQuickReply(qr); 
-                }
-            }; 
-            
-            // 绑定长按/右键菜单事件
-            chip.oncontextmenu = (e) => { e.preventDefault(); this.showQRContextMenu(e, qr); }; 
-            // 修复：触摸事件只用于启动计时器，不阻止默认行为
-            chip.addEventListener('touchstart', (e) => this.startQRLongPress(e, qr), { passive: true });
-            chip.addEventListener('touchend', this.cancelLongPress, false);
-            // 鼠标事件用于兼容非触屏设备
-            chip.addEventListener('mousedown', (e) => this.startQRLongPress(e, qr), { passive: true });
-            chip.addEventListener('mouseup', this.cancelLongPress, false);
-
-
-        } else {
-            chip.innerText = category;
-            chip.onclick = () => this.openQuickReplyGroupModal(category, list);
-        }
-        container.appendChild(chip);
-    });
-    
-    // 添加新建按钮
-    const addBtn = document.createElement('div');
-    addBtn.className = 'qr-chip qr-add';
-    addBtn.innerHTML = '<i class="fa-solid fa-plus"></i> 新建快捷指令';
-    addBtn.onclick = () => this.openQuickReplyModal();
-    container.appendChild(addBtn);
+ const container=document.getElementById('quick-reply-area'),heading=document.getElementById('qr-heading');container.replaceChildren();heading.replaceChildren();
+ const groups=new Map();this.data.quickReplies.forEach(q=>{if(!groups.has(q.category))groups.set(q.category,[]);groups.get(q.category).push(q);});
+ if(this.qrFolder&&!groups.has(this.qrFolder))this.qrFolder=null;
+ const title=document.createElement('button');title.textContent=this.qrFolder?'‹  '+this.qrFolder+' · '+groups.get(this.qrFolder).length+' 项':'快捷记账';title.style.cssText='font-size:15px;font-weight:650;color:var(--text-main)';title.onclick=()=>{this.qrFolder=null;this.renderQuickReplies();};heading.append(title);
+ const add=document.createElement('button');add.textContent='＋';add.setAttribute('aria-label','新建快捷指令');add.onclick=()=>this.openQuickReplyModal();heading.append(add);
+ const tile=(name,sub,icon,folder,click)=>{const b=document.createElement('button');b.type='button';b.className='work-qr'+(folder?' folder':'');const t=document.createElement('span');t.className='tile';t.innerHTML=folder?'<svg width="38" height="38" viewBox="0 0 48 48"><path d="M7 13Q7 10 10 10H20L25 15H38Q41 15 41 18V35Q41 38 38 38H10Q7 38 7 35Z" fill="#C6D9C8" stroke="#779780" stroke-width="1.4"/><path d="M7 21H41V35Q41 38 38 38H10Q7 38 7 35Z" fill="#E8F0E6" stroke="#779780" stroke-width="1.4"/><g fill="#779780"><circle cx="17" cy="29" r="1.8"/><circle cx="24" cy="29" r="1.8"/><circle cx="31" cy="29" r="1.8"/></g></svg>':'<i class="fa-solid '+icon+'"></i>';const n=document.createElement('span');n.className='qr-name';n.textContent=name;const sm=document.createElement('small');sm.textContent=sub;b.append(t,n,sm);b.onclick=click;container.append(b);return b;};
+ const single=q=>{let timer,held=false,x,y;const icons={'餐饮':'fa-utensils','交通':'fa-bus','购物':'fa-bag-shopping','娱乐':'fa-gamepad','日用':'fa-basket-shopping','零食':'fa-cookie','医疗':'fa-heart-pulse','红包':'fa-gift'};const b=tile(q.name,'¥'+Number(q.amount).toFixed(2),icons[q.category]||'fa-bolt',false,()=>{if(!held)this.executeQuickReply(q);held=false;});const stop=()=>clearTimeout(timer);b.onpointerdown=e=>{held=false;x=e.clientX;y=e.clientY;timer=setTimeout(()=>{held=true;this.showQRContextMenu(e,q);},650);};b.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>8)stop();};b.onpointerup=stop;b.onpointercancel=stop;b.onpointerleave=stop;b.oncontextmenu=e=>{e.preventDefault();stop();if(!held){held=true;this.showQRContextMenu(e,q);}};};
+ if(this.qrFolder)groups.get(this.qrFolder).forEach(single);else groups.forEach((list,name)=>{if(list.length===1)single(list[0]);else tile(name,list.length+' 项','',true,()=>{this.qrFolder=name;this.renderQuickReplies();});});
+ tile('添加','','fa-plus',false,()=>this.openQuickReplyModal());container.scrollLeft=0;
 }
 
-            
 // 快捷指令长按/右键菜单 (适用于非分组的单个快捷指令)
 startQRLongPress(e, qr) {
     this.cancelLongPress(); 
@@ -2635,6 +2624,7 @@ startQRLongPress(e, qr) {
                 }
                 
                 this.populateQRSelectors(qr);
+                if(!qr&&this.qrFolder){const select=document.getElementById('qr-category');if([...select.options].some(o=>o.value===this.qrFolder))select.value=this.qrFolder;}
                 
                 modal.classList.add('active');
             }
@@ -2913,9 +2903,9 @@ startQRLongPress(e, qr) {
             }
 
             async confirmResetAllData() {
-                const confirmed = await this.showConfirm("⚠️ 警告：要清空所有数据重新开始吗？", true);
+                const confirmed = await this.showConfirm("⚠️ 警告：要清空当前账本的所有数据重新开始吗？", true);
                 if(confirmed) {
-                    localStorage.removeItem('rainy_data');
+                    localStorage.removeItem(this.bookKey());
                     location.reload();
                 }
             }
@@ -3486,7 +3476,7 @@ renderStatsList(monthKey) {
 
                 this.saveData();
                 this.updateHeader();
-                this.renderChatHistory();
+                this.renderRecent();
             }
 
             
@@ -4117,7 +4107,9 @@ tooltip: {
 
 
             closeModal(id) { 
-                document.getElementById(id).classList.remove('active'); 
+                document.getElementById(id).classList.remove('active');
+                if(['add-account-modal','settings-modal'].includes(id)&&!document.getElementById('entry-modal').classList.contains('active')) this.renderChips('account-chips',this.data.accounts.map(a=>a.name),this.data.defaultAccount||this.data.accounts[0]?.name);
+                if(id==='entry-modal') {document.activeElement?.blur();this.mountHome();this.renderRecent();} 
                 
                 // 修复 Bug 2: 确保关闭饼图 Modal 时销毁 Chart 实例
                 if (id === 'chart-modal') {
