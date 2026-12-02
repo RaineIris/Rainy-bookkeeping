@@ -706,11 +706,32 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
 .special-amount label{font-size:12px}.special-number{display:flex;align-items:baseline;gap:7px;margin-top:6px}.special-number>span{font-size:22px}.special-number input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#39463f;font:inherit;font-size:36px;font-weight:650;padding:0}
 .special-accounts{border:1px solid #e5ede7;border-radius:16px;padding:12px 14px;margin-bottom:8px}.special-account{display:flex;align-items:center;gap:10px;min-height:40px}.special-account label{font-size:13px;color:#85968b;white-space:nowrap}.special-account select{min-width:0;flex:1;text-align:right;background:transparent;border:0;color:#39463f;font:inherit;font-weight:600;padding:8px 0;outline:0}.special-flow{display:flex;align-items:center;gap:10px;color:#7fb096;font-size:12px;margin:1px 0}.special-flow:before,.special-flow:after{content:'';height:1px;background:#e5ede7;flex:1}
 .special-extra{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #edf1ee;font-size:14px;color:#53655a}.special-extra label{white-space:nowrap}.special-extra small{font-size:11px;color:#a0aaa3}.special-extra>div{display:flex;align-items:center;gap:4px;flex:1;min-width:0;justify-content:flex-end}.special-extra input{min-width:0;width:100%;border:0;background:transparent;text-align:right;font:inherit;color:#39463f;outline:0}.special-summary{font-size:12px;color:#779284;padding:10px 2px;line-height:1.6}.special-card .btn-block{margin-top:18px;border-radius:14px;padding:14px}
+</style><style id="rainy-editorial-theme">
+:root{--primary:#527961;--primary-dark:#35594a;--secondary:#e5ebdf;--bg:#f6f6ef;--card-bg:#fffefa;--text-main:#30483b;--text-sub:#748176;--shadow:0 3px 12px #283e2910;--income-color:#527961}
+body>header{background:var(--bg);box-shadow:none;border-radius:0;padding:10px 16px 0!important}
+.rainy-brand{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px;color:#28473b}.rainy-brand>span:first-child{font:italic 27px Georgia,serif;letter-spacing:-1px}.brand-caption{font-size:11px;letter-spacing:1px;color:var(--text-sub)}
+.asset-card{position:relative;isolation:isolate;overflow:hidden;padding:15px 16px 12px;border-radius:15px;background:linear-gradient(125deg,#35594a,#192f29);box-shadow:0 5px 12px #233d3020;color:#f6f2e6}
+.asset-card:before{content:'';position:absolute;z-index:-1;inset:0;background:repeating-radial-gradient(ellipse at 112% 12%,transparent 0 10px,#d5c4a022 10.5px 11px,transparent 11.5px 17px);mask-image:linear-gradient(90deg,transparent 32%,#000);pointer-events:none}
+body>header .book-switch{background:#ffffff17;border-radius:7px;margin-bottom:13px}.book-switch:before{background:#e6e8d8;border-radius:4px;box-shadow:none}.book-switch button{color:#d4dfd4;padding:5px 10px}.book-switch button[aria-pressed=true]{color:#28473b}
+body>header .total-label{color:#c3d0c3;letter-spacing:.5px;font-size:12px}
+body>header .total-amount{font-family:Georgia,'Noto Serif',serif;font-weight:400;font-size:36px;color:#f6f2e6;letter-spacing:0;line-height:1.2;font-variant-numeric:lining-nums tabular-nums}
+body>header .total-amount.warn{color:#f1cf9a}body>header .total-amount.danger{color:#ffc3b7}
+.asset-card .settings-btn{color:#bdcbbd;font-size:15px}.asset-card .stats-btn{background:linear-gradient(145deg,#ffffff20,#ffffff08);border:1px solid #ffffff40;border-radius:10px;color:#e0e7d9;box-shadow:inset 0 1px 0 #ffffff20;width:40px;height:40px;font-size:20px}
+body>header .header-stats-row{border-top:1px solid #c7d5c344;margin:12px 0 0!important;padding-top:9px!important}
+body>header .stat-pill{background:transparent;border:0;box-shadow:none;padding:2px 0;gap:8px}.asset-card .stat-pill .label{color:#c3d0c3}.asset-card .stat-pill .value,.asset-card .stat-pill .value.has-expense{color:#f6f2e6;font-family:Georgia,serif;font-weight:400;font-size:18px}.asset-card .stat-pill i{color:#d0d9cc!important}
+body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.account-badge{flex-shrink:0;flex-direction:column;align-items:flex-start;gap:4px;min-width:94px;background:#fafaf4;border:1px solid #dce2d8;border-radius:9px;box-shadow:none;font-size:11px;padding:8px 12px!important}.account-badge span{font-size:15px;font-weight:550;font-variant-numeric:tabular-nums}.account-badge.active{background:#e9eee3;border-color:#a5b6a0}.add-account-box{align-self:center;border-width:1px}
+#workbench{padding:12px 16px 24px;gap:20px}.money-actions{gap:0;background:#e8ede3;border:1px solid #dce3d7;border-radius:10px;padding:4px}.money-actions button{background:transparent;border:0;border-radius:6px;padding:9px 10px;font-size:13px;box-shadow:none}.money-actions button+button{border-left:1px solid #cbd6c8;border-radius:0}.money-actions .money-icon{background:transparent;width:23px;height:25px;flex-basis:23px;color:#35594a}.money-chevron{color:#85978a}
+.work-title{font-size:15px;font-weight:600;letter-spacing:.3px;gap:12px}.quick-work .work-title:after{content:'';height:1px;background:#d9ded3;flex:1}.work-qr .tile{border:1px solid #d7e0d3;border-radius:10px;background:#fffefa;box-shadow:0 2px 3px #30483b08,inset 0 1px 0 #fff}.work-qr.folder .tile{background:linear-gradient(145deg,#e7eee2,#dbe5d7)}.work-qr small{font-variant-numeric:tabular-nums}
+.work-entry #home-form,.work-recent #recent-list{background:#fffefa;border:1px solid #e0e4d9;border-radius:12px;box-shadow:0 2px 8px #30483b08}.work-entry .amount-input,.amount-input{font-family:Georgia,serif;font-weight:400;font-variant-numeric:tabular-nums}.work-entry .amount-input{font-size:34px}.chip,.work-entry .chip{border-radius:7px;background:#fafaf5;border:1px solid #e0e5db;color:#536c59}.chip.active,.work-entry .chip.active{background:#e3ebdf;border-color:#819d84;color:#35594a}.chip-add{border-style:dashed}.note-input{background:#f4f5ef;border:1px solid #e3e6dd;border-radius:8px}.btn-block{background:linear-gradient(115deg,#42654f,#35594a);border-radius:9px;color:#f6f2e6;box-shadow:inset 0 1px 0 #ffffff20}.btn-block:active{filter:brightness(.94)}
+.modal{background:#172b2466;backdrop-filter:blur(5px)}.modal-content{background:#fffefa;border-top-left-radius:18px;border-top-right-radius:18px}.modal.center-modal .modal-content{border-radius:16px}.modal-title{color:#30483b;font-weight:600;letter-spacing:.3px}.close-btn{color:#879488}.modal .form-label{color:#748176}
+#special-modal .special-card{border-radius:16px;background:#fffefa}.special-amount{background:linear-gradient(120deg,#35594a,#203b30);color:#c3d0c3;border-radius:10px}.special-number input{font-family:Georgia,serif;color:#f6f2e6;font-weight:400}.special-number input::placeholder{color:#d4dfd4}.special-accounts{border-radius:9px;border-color:#dce2d8}.special-heading .money-icon{background:#e5ebdf;border-radius:8px;color:#35594a}.special-card .btn-block{border-radius:9px}
+.stat-item{border-radius:8px;background:#fafaf5;border:1px solid #e5e8df;box-shadow:none}.stat-amt,.receipt-total{font-family:Georgia,serif;font-variant-numeric:tabular-nums}.receipt-paper{background:#fffefa}.receipt-divider{border-color:#a2aa99}
+@media(max-width:340px){body>header{padding-left:12px!important;padding-right:12px!important}.asset-card{padding:12px}.asset-card .total-amount{font-size:31px}.money-actions button{padding:8px 5px}}
 </style></head>
 <body>
 
     <header>
-        <div class="header-top" style="margin-bottom: 5px;"> <div style="flex:1">
+        <div class="rainy-brand"><span>Rainy.</span><span class="brand-caption">我的账本</span></div><div class="asset-card"><div class="header-top" style="margin-bottom: 5px;"> <div style="flex:1">
                 <div class="book-switch" id="book-switch" role="group" aria-label="账本"><button type="button" aria-pressed="true" onclick="app.switchBook('life')">生活费</button><button type="button" aria-pressed="false" onclick="app.switchBook('savings')">个人存款</button></div><div class="total-label" id="book-total-label">本月净资产 (元)</div>
                 <div style="display:flex; align-items:center;">
                     <div class="total-amount" id="total-assets">0.00</div>
@@ -731,7 +752,7 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
         </div>
 
         
-        <div class="accounts-scroll" id="accounts-list">
+        </div><div class="accounts-scroll" id="accounts-list">
             </div>
     </header>
 
