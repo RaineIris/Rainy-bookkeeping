@@ -628,7 +628,7 @@ input, textarea {
 #workbench{flex:1;min-height:0;overflow:auto;padding:18px 20px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
 .work-title{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:650;margin-bottom:12px;min-height:24px}.work-title button{border:0;background:none;color:var(--primary-dark);font-size:12px;cursor:pointer}
 #quick-reply-area{display:flex;gap:12px;overflow-x:auto;min-height:108px;height:108px;align-items:flex-start;scrollbar-width:none;padding:0 0 4px}
-.work-qr{flex:0 0 68px;width:68px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--text-main);font-size:12px;cursor:pointer;touch-action:pan-x;user-select:none}
+.work-qr{flex:0 0 68px;width:68px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--text-main);font-size:12px;cursor:pointer;touch-action:pan-x pan-y;user-select:none}
 .work-qr .tile{width:60px;height:60px;border-radius:15px;background:white;display:grid;place-items:center;color:var(--primary-dark);font-size:23px;transition:transform .15s,background .15s}
 .work-qr:active .tile{transform:scale(.95);background:#DDEADF}.work-qr.folder .tile{background:#E4ECE3}.work-qr small{color:var(--text-sub);font-size:11px}.work-qr .qr-name{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .work-entry #home-form{background:white;border-radius:18px;padding:17px;box-shadow:0 3px 14px #7fb09612}.work-entry .amount-input{font-size:30px}.work-entry .form-group{margin-bottom:14px}.work-entry .btn-block{margin-top:8px}.work-recent #recent-list{background:white;border-radius:15px;padding:0 14px}.recent-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid #edf2ee;cursor:pointer}.recent-row:last-child{border:0}.recent-row small{display:block;color:var(--text-sub);margin-top:4px;font-size:11px}.recent-empty{padding:18px 0;color:var(--text-sub);font-size:13px;text-align:center}
@@ -656,7 +656,7 @@ body>header .add-account-box{height:30px}
 .work-title{font-size:14px;margin-bottom:6px;min-height:22px}
 #quick-reply-area{justify-content:flex-start;align-items:stretch;width:100%;max-width:100%;height:76px;min-height:76px;gap:7px;padding:2px 2px 5px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
 #quick-reply-area::-webkit-scrollbar{display:none}
-.work-qr{flex:0 0 auto;width:max-content;min-width:64px;max-width:none;gap:2px;padding:0 7px 2px;touch-action:pan-x;white-space:nowrap}
+.work-qr{flex:0 0 auto;width:max-content;min-width:64px;max-width:none;gap:2px;padding:0 7px 2px;touch-action:pan-x pan-y;white-space:nowrap}
 .work-qr .tile{width:36px;height:36px;border-radius:10px;font-size:17px}
 .work-qr .tile svg{width:28px;height:28px}
 .work-qr .qr-name{max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;font-size:12px;line-height:16px}
@@ -697,7 +697,16 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#7FB096">
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(console.error);</script>
-<style>.money-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.money-actions button{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #e2ebe5;border-radius:14px;background:#fff;color:var(--text-main,#39463f);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;transition:background .15s,transform .12s}.money-actions button:active{background:#e8f2eb;transform:scale(.98)}.money-icon{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:10px;background:#e7f1ea;color:#628e77;font-size:15px}.money-chevron{margin-left:auto;color:#9bafa2;font-size:10px}@media(max-width:340px){.money-actions button{gap:5px;padding:8px;font-size:12px}}</style></head>
+<style>.money-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.money-actions button{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #e2ebe5;border-radius:14px;background:#fff;color:var(--text-main,#39463f);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;transition:background .15s,transform .12s}.money-actions button:active{background:#e8f2eb;transform:scale(.98)}.money-icon{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:10px;background:#e7f1ea;color:#628e77;font-size:15px}.money-chevron{margin-left:auto;color:#9bafa2;font-size:10px}@media(max-width:340px){.money-actions button{gap:5px;padding:8px;font-size:12px}}</style><style>
+#quick-reply-area,.work-qr{touch-action:pan-x pan-y!important}
+#special-modal .special-card{padding:22px;width:min(92%,390px);max-height:90%;overflow-y:auto;border-radius:25px}
+#special-modal .modal-header{margin-bottom:18px;align-items:center}
+.special-heading{display:flex;align-items:center;gap:10px}.special-heading .money-icon{width:36px;height:36px;flex-basis:36px}
+.special-amount{background:#edf5ef;border-radius:18px;padding:16px 18px;margin-bottom:16px;color:#628e77}
+.special-amount label{font-size:12px}.special-number{display:flex;align-items:baseline;gap:7px;margin-top:6px}.special-number>span{font-size:22px}.special-number input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#39463f;font:inherit;font-size:36px;font-weight:650;padding:0}
+.special-accounts{border:1px solid #e5ede7;border-radius:16px;padding:12px 14px;margin-bottom:8px}.special-account{display:flex;align-items:center;gap:10px;min-height:40px}.special-account label{font-size:13px;color:#85968b;white-space:nowrap}.special-account select{min-width:0;flex:1;text-align:right;background:transparent;border:0;color:#39463f;font:inherit;font-weight:600;padding:8px 0;outline:0}.special-flow{display:flex;align-items:center;gap:10px;color:#7fb096;font-size:12px;margin:1px 0}.special-flow:before,.special-flow:after{content:'';height:1px;background:#e5ede7;flex:1}
+.special-extra{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #edf1ee;font-size:14px;color:#53655a}.special-extra label{white-space:nowrap}.special-extra small{font-size:11px;color:#a0aaa3}.special-extra>div{display:flex;align-items:center;gap:4px;flex:1;min-width:0;justify-content:flex-end}.special-extra input{min-width:0;width:100%;border:0;background:transparent;text-align:right;font:inherit;color:#39463f;outline:0}.special-summary{font-size:12px;color:#779284;padding:10px 2px;line-height:1.6}.special-card .btn-block{margin-top:18px;border-radius:14px;padding:14px}
+</style></head>
 <body>
 
     <header>
@@ -765,12 +774,11 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
     </div>
 
 
-    <div class="modal center-modal" id="special-modal"><div class="modal-content"><div class="modal-header"><span class="modal-title" id="special-title"></span><span class="close-btn" onclick="app.closeModal('special-modal')">×</span></div>
-    <div class="form-group"><label class="form-label" id="special-from-label">账户</label><select class="note-input" id="special-from"></select></div>
-    <div class="form-group" id="special-to-row"><label class="form-label">转入账户</label><select class="note-input" id="special-to"></select></div>
-    <div class="form-group"><label class="form-label" id="special-amount-label">金额</label><input class="note-input" id="special-amount" type="number" inputmode="decimal" step="0.01"></div>
-    <div class="form-group" id="special-fee-row"><label class="form-label">手续费（选填）</label><input class="note-input" id="special-fee" type="number" inputmode="decimal" step="0.01" placeholder="0.00"></div>
-    <p id="special-hint" style="font-size:12px;color:var(--text-sub);margin-bottom:12px"></p><div class="form-group"><label class="form-label">备注（选填）</label><input class="note-input" id="special-note"></div><button class="btn-block" onclick="app.saveSpecial()">确认</button></div></div>
+    <div class="modal center-modal" id="special-modal"><div class="modal-content special-card"><div class="modal-header"><div class="special-heading"><span id="special-icon" class="money-icon"><i class="fa-solid fa-arrow-right-arrow-left"></i></span><span class="modal-title" id="special-title"></span></div><span class="close-btn" onclick="app.closeModal('special-modal')">×</span></div>
+<div class="special-amount"><label id="special-amount-label"></label><div class="special-number"><span>¥</span><input id="special-amount" type="number" inputmode="decimal" step="0.01" placeholder="0.00"></div></div>
+<div class="special-accounts"><div class="special-account"><label id="special-from-label">账户</label><select id="special-from"></select></div><div id="special-to-row"><div class="special-flow"><i class="fa-solid fa-arrow-down"></i></div><div class="special-account"><label>转入账户</label><select id="special-to"></select></div></div></div>
+<div class="special-extra" id="special-fee-row"><label for="special-fee">手续费 <small>选填</small></label><div><span>¥</span><input id="special-fee" type="number" inputmode="decimal" step="0.01" placeholder="0.00"></div></div>
+<div class="special-summary" id="special-hint"></div><div class="special-extra"><label for="special-note">备注</label><input id="special-note" placeholder="选填"></div><button class="btn-block" id="special-submit" onclick="app.saveSpecial()">确认</button></div></div>
     <div class="modal modal-fullscreen" id="stats-modal">
         <div class="modal-content">
 <div class="modal-header">
@@ -2529,6 +2537,11 @@ body>header .account-badge{padding:8px 12px;font-size:13px;border-radius:12px}
                 el('to-row').style.display=el('fee-row').style.display=transfer?'':'none';
                 el('amount').value=old?.amount||'';el('fee').value=old?.fee||'';el('note').value=old?.note||'';
                 el('hint').textContent=transfer?'转出金额 = 到账金额 + 手续费。仅手续费计入支出。':'记录本次发现的累计收益，日期为补记日期，不计入普通收入。';
+                el('modal').dataset.kind=type;
+                el('icon').innerHTML=transfer?'<i class="fa-solid fa-arrow-right-arrow-left"></i>':'<i class="fa-solid fa-seedling"></i>';
+                el('submit').textContent=transfer?'确认转账':'记录收益';
+                const refresh=()=>{const a=Number(el('amount').value)||0,b=Number(el('fee').value)||0;el('hint').textContent=transfer?'实际扣款 ¥'+(a+b).toFixed(2)+' · 到账 ¥'+a.toFixed(2):'记录本次发现的累计收益，日期为补记日期。';};
+                el('amount').oninput=el('fee').oninput=refresh;refresh();
                 el('modal').classList.add('active');
             }
             applySpecial(t,sign){
