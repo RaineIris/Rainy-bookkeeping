@@ -754,6 +754,11 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
 .rainy-native-select{display:none!important}.rainy-select-trigger{display:inline-flex;align-items:center;justify-content:space-between;gap:9px;min-width:0;max-width:100%;padding:9px 11px;background:#fffefa;border:1px solid #dce2d8;border-radius:8px;color:#35594a;font:inherit;font-size:13px;text-align:left}.rainy-select-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rainy-select-trigger i{font-size:10px;color:#829185}.ledger-title-row .rainy-select-trigger{margin-left:auto;max-width:42%;padding:7px 8px}.special-account .rainy-select-trigger{max-width:65%;min-width:100px}.qr-form-select+.rainy-select-trigger{width:100%}
 #rainy-picker{position:fixed;inset:0;z-index:100000;background:#172b2466;backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center}#rainy-picker[hidden]{display:none!important}.rainy-picker-panel{width:100%;max-width:480px;max-height:75dvh;display:flex;flex-direction:column;background:#fffefa;border-radius:19px 19px 0 0;padding:12px 20px max(20px,env(safe-area-inset-bottom));box-shadow:0 -8px 30px #172b2420}.rainy-picker-grip{width:32px;height:3px;border-radius:3px;background:#cdd6c9;margin:0 auto 14px}.rainy-picker-head{display:flex;align-items:center;justify-content:space-between;padding:0 0 12px;border-bottom:1px solid #e0e4d9;font-size:17px;font-weight:550}.rainy-picker-close{background:#eef0e8;border:0;border-radius:7px;width:32px;height:32px;color:#748176;font-size:17px}.rainy-picker-list{overflow:auto;min-height:0;padding-top:8px;overscroll-behavior:contain}.rainy-picker-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:14px 12px;background:transparent;border:0;border-bottom:1px solid #e9ece4;color:#30483b;text-align:left;font:inherit;font-size:15px;min-height:48px}.rainy-picker-option[aria-selected=true]{background:#e5ebdf;border-radius:8px;border-bottom-color:transparent;color:#35594a;font-weight:550}.rainy-picker-option:disabled{opacity:.4}
 input[type=number]{appearance:textfield;-moz-appearance:textfield}input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.qr-form-input,.acc-input{background:#fffefa;border:1px solid #dce2d8;border-radius:8px;color:#30483b}.acc-setting-card{background:#fafaf4;border:1px solid #e0e4d9;border-radius:10px}.slider{background:#dce1d7;border:1px solid #cdd6c9}.slider:before{bottom:2px;left:2px;background:#fffefa}input:checked+.slider{background:#527961;border-color:#527961}input:checked+.slider:before{transform:translateX(20px)}
+</style><style>
+#rainy-picker{align-items:center;padding:24px 18px}.rainy-picker-panel{border-radius:17px;max-width:380px;max-height:72dvh;padding:16px 18px 18px;animation:rainy-pop .18s ease-out}.rainy-picker-grip{display:none}@keyframes rainy-pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+button,.chip,.stats-btn,.settings-btn,.account-badge,.stat-pill,.stat-item,.recent-row,.close-btn,.add-account-box,.delete-x{transition:transform .12s ease,filter .12s ease,background-color .12s ease;cursor:pointer}.rainy-pressed{transform:scale(.96)!important;filter:brightness(.91)!important}.work-qr.rainy-pressed{transform:none!important}.work-qr.rainy-pressed .tile{transform:scale(.91);filter:brightness(.92)}
+#rainy-toast{position:fixed;z-index:100001;left:50%;top:max(24px,calc(env(safe-area-inset-top) + 12px));transform:translate(-50%,-10px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);width:max-content;background:#29483b;color:#fffefa;border:1px solid #6c8875;border-radius:12px;padding:12px 17px;box-shadow:0 6px 22px #172b2430;transition:opacity .18s,transform .18s}#rainy-toast.visible{opacity:1;transform:translate(-50%,0)}#rainy-toast .toast-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#ffffff19;color:#e3e9d8;flex-shrink:0}#rainy-toast strong{display:block;font-size:14px;font-weight:550}#rainy-toast small{display:block;color:#d3dfd0;font-size:12px;margin-top:3px}
+@media(prefers-reduced-motion:reduce){.rainy-picker-panel{animation:none}#rainy-toast{transition:none}}
 </style></head>
 <body>
 
@@ -2079,6 +2084,7 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield}input::-webkit
                 msg.transactionId = tId;
                 this.saveData();
                 this.initUI();
+                rainySuccess('记账成功',cardData.category+' · '+(cardData.type==='expense'?'−':'+')+'¥'+Number(cardData.amount).toFixed(2));
             }
 
             confirmMultiCard(msgId) {
@@ -2603,7 +2609,7 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield}input::-webkit
                 if(type==='transfer'&&(!toAccount||account===toAccount))return this.showAlert('请选择不同的转出和转入账户');
                 const old=this.specialOld,t={id:old?.id||Date.now()+Math.random(),date:old?.date||new Date().toISOString(),type,account,toAccount:type==='transfer'?toAccount:undefined,amount,fee,category:type==='transfer'?'转账':'收益',note:el('note').value};
                 if(old){this.applySpecial(old,-1);this.data.transactions=this.data.transactions.filter(x=>x.id!==old.id);}
-                this.applySpecial(t,1);this.data.transactions.push(t);this.saveData();this.initUI();this.closeModal('special-modal');
+                this.applySpecial(t,1);this.data.transactions.push(t);this.saveData();this.initUI();this.closeModal('special-modal');rainySuccess(type==='transfer'?'转账成功':'收益已记录','¥'+amount.toFixed(2));
                 if(document.getElementById('stats-modal').classList.contains('active'))this.renderStatsList(document.getElementById('month-selector').value);
             }
             async saveManualEntry() {
@@ -2716,6 +2722,7 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield}input::-webkit
                 this.saveData();
                 this.initUI();
                 this.closeModal('entry-modal');
+                rainySuccess('账单已修改');
             }
 
 
@@ -3588,6 +3595,7 @@ renderStatsList(monthKey) {
                 this.saveData();
                 this.initUI();
                 this.closeModal('entry-modal');
+                rainySuccess('账单已修改','¥'+amount.toFixed(2));
                 this.renderStatsList(document.getElementById('month-selector').value); 
             }
 
@@ -4297,7 +4305,11 @@ tooltip: {
             }
         }
 
+        function rainyHaptic(pattern){try{if(navigator.vibrate)navigator.vibrate(pattern)}catch(e){}}
+        let rainyToastTimer;
+        function rainySuccess(title,detail=''){rainyHaptic([18,45,24]);let t=document.getElementById('rainy-toast');if(!t){t=document.createElement('div');t.id='rainy-toast';t.setAttribute('role','status');t.innerHTML='<span class="toast-icon"><i class="fa-solid fa-check"></i></span><div><strong></strong><small></small></div>';document.body.append(t)}t.querySelector('strong').textContent=title;t.querySelector('small').textContent=detail;t.querySelector('small').hidden=!detail;t.classList.add('visible');clearTimeout(rainyToastTimer);rainyToastTimer=setTimeout(()=>t.classList.remove('visible'),2100)}
         const app = new App();
+        (()=>{let pressed=null,x=0,y=0;const clear=()=>{pressed?.classList.remove('rainy-pressed');pressed=null};document.addEventListener('pointerdown',e=>{clear();const b=e.target.closest('button,.chip,.stats-btn,.settings-btn,.account-badge,.stat-pill,.stat-item,.recent-row,.close-btn,.add-account-box,.delete-x');if(!b||b.disabled||e.button!==0)return;pressed=b;x=e.clientX;y=e.clientY;b.classList.add('rainy-pressed')},true);document.addEventListener('pointermove',e=>{if(pressed&&Math.hypot(e.clientX-x,e.clientY-y)>9)clear()},true);document.addEventListener('pointerup',clear,true);document.addEventListener('pointercancel',clear,true);document.addEventListener('click',e=>{if(e.target.closest('button,.chip,.stats-btn,.settings-btn,.account-badge,.stat-pill,.stat-item,.recent-row,.close-btn,.add-account-box,.delete-x'))rainyHaptic(8)},true)})();
     </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(console.error));}</script>
 <script>
