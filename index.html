@@ -727,7 +727,30 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
 #special-modal .special-card{border-radius:16px;background:#fffefa}.special-amount{background:linear-gradient(120deg,#35594a,#203b30);color:#c3d0c3;border-radius:10px}.special-number input{font-family:Georgia,serif;color:#f6f2e6;font-weight:400}.special-number input::placeholder{color:#d4dfd4}.special-accounts{border-radius:9px;border-color:#dce2d8}.special-heading .money-icon{background:#e5ebdf;border-radius:8px;color:#35594a}.special-card .btn-block{border-radius:9px}
 .stat-item{border-radius:8px;background:#fafaf5;border:1px solid #e5e8df;box-shadow:none}.stat-amt,.receipt-total{font-family:Georgia,serif;font-variant-numeric:tabular-nums}.receipt-paper{background:#fffefa}.receipt-divider{border-color:#a2aa99}
 @media(max-width:340px){body>header{padding-left:12px!important;padding-right:12px!important}.asset-card{padding:12px}.asset-card .total-amount{font-size:31px}.money-actions button{padding:8px 5px}}
-</style><style>#category-chips .chip{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}</style></head>
+</style><style>#category-chips .chip{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}</style><style id="rainy-ledger-refinement">
+#category-chips.category-editing{gap:8px;padding:10px;background:#f2f1e9;border:1px solid #dedfd4;border-radius:9px}
+#category-chips .chip.deletable{animation:none;display:inline-flex;align-items:center;gap:9px;background:#fffefa;border:1px solid #dddcd0;color:#536056;position:relative;padding:7px 9px}
+#category-chips .chip.deletable .delete-x{position:static;width:23px;height:23px;flex:0 0 23px;border-radius:6px;background:#f1e7e1;color:#9c6557;font-size:11px;border:1px solid #e6d6ce;box-shadow:none}
+#category-chips .category-done{display:inline-flex;align-items:center;gap:6px;background:#35594a;color:#fffefa;border:1px solid #35594a;padding:8px 12px}
+#stats-modal .modal-content,#chart-modal .modal-content{height:100dvh;max-height:100dvh;border-radius:0;background:#f6f6ef;padding: max(18px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));box-shadow:none;overflow:hidden}
+#stats-modal .modal-header,#chart-modal .modal-header{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #dce2d8;gap:8px}
+.ledger-title-row{display:flex;align-items:center;gap:8px;min-width:0;flex:1}.ledger-title-row .modal-title{white-space:nowrap;font-size:20px}.ledger-title-row .settings-btn{display:grid;place-items:center;width:32px;height:32px;margin:0;background:#e5ebdf;border:1px solid #d6dfd2;border-radius:8px;flex-shrink:0;font-size:15px}
+#stats-account-selector{margin-left:auto;min-width:0;max-width:42%;font-weight:500;border:1px solid #dce2d8;border-radius:7px;background:#fffefa;padding:7px 5px}
+#stats-modal .close-btn,#chart-modal .close-btn{font-size:19px;color:#748176;padding:6px}
+#stats-modal .stats-month-selector{padding:0;margin:0 0 12px;flex-shrink:0}#stats-title-month{font-size:17px;font-weight:500;letter-spacing:.5px}
+#month-selector{border-radius:7px;border-color:#dce2d8;background-color:#fffefa;font-weight:500;font-size:13px}
+.ledger-search{display:flex;align-items:center;gap:9px;background:#fffefa;border:1px solid #dce2d8;border-radius:8px;padding:0 11px;margin-bottom:10px;flex-shrink:0;color:#829185}.ledger-search #stats-search-input{border:0!important;background:transparent!important;padding:10px 0!important;min-width:0}
+#stats-category-filter-wrapper{flex-shrink:0;margin-bottom:10px!important}#stats-category-filter .chip{border-radius:6px;font-weight:400}#stats-category-filter .chip.active{background:#35594a;border-color:#35594a;color:#fffefa}
+#stats-modal .stats-summary{position:relative;isolation:isolate;overflow:hidden;flex-shrink:0;background:linear-gradient(120deg,#35594a,#20372e);border-radius:12px;padding:14px 12px 12px;margin-bottom:15px;box-shadow:0 3px 9px #20372e18;color:#f6f2e6}
+#stats-modal .stats-summary:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse at 110% 0%,transparent 0 11px,#d5c4a01c 11px 12px,transparent 12px 19px);mask-image:linear-gradient(90deg,transparent,#000)}
+#stats-modal .stats-summary>div,#stats-modal .stats-item{border-color:#ffffff30!important}#stats-modal .stats-label,#stats-modal .stats-summary span,#stats-modal .stats-summary i{color:#c7d3c5!important}#stats-modal .stats-amount{font:400 24px Georgia,serif;color:#f6f2e6;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#stats-modal .stats-summary>div:last-child span:nth-child(2){color:#e5d5ad!important;font:400 17px Georgia,serif}
+#stats-modal .stats-scroll-area{min-height:0;padding-bottom:10px}#stats-modal .stats-day-group{background:#fffefa;border:1px solid #e0e4d9;border-radius:10px;padding:0 12px;margin-bottom:12px}
+#stats-modal .stats-date-header{font-size:12px;font-weight:500;letter-spacing:.6px;padding:11px 0 8px;margin:0;border-bottom:1px solid #dce2d8;color:#748176}
+#stats-modal .stat-item{border:0;border-bottom:1px solid #e8ebe3;border-radius:0;background:transparent;padding:12px 0;margin:0;gap:8px;touch-action:pan-y}#stats-modal .stat-item:last-child{border-bottom:0}#stats-modal .stat-left{min-width:0;flex:1}#stats-modal .stat-cat{font-weight:550;font-size:14px;overflow-wrap:anywhere}#stats-modal .stat-note:empty{display:none}#stats-modal .stat-note{overflow-wrap:anywhere}#stats-modal .stat-right{flex-shrink:0}#stats-modal .stat-amt{font:400 19px Georgia,serif}#stats-modal .stat-date{font-size:11px}
+#chart-modal .chart-container-wrapper{background:#fffefa;border:1px solid #e0e4d9;border-radius:12px;box-shadow:none;padding:16px;margin-bottom:14px}#chart-modal .chart-title{text-align:left;font-size:14px;font-weight:550;padding-bottom:10px;border-bottom:1px solid #e0e4d9}
+.btn-dialog{border-radius:8px;font-weight:500}.btn-dialog-cancel{background:#efefe8;border:1px solid #e0e4d9}.btn-dialog-delete,.btn-dialog-danger{background:#f2e6e0;color:#985d50;border:1px solid #e5d4ca}
+@media(max-width:340px){#stats-modal .modal-content{padding-left:12px;padding-right:12px}.ledger-title-row .modal-title{font-size:17px}#stats-modal .stats-amount{font-size:21px}}
+</style></head>
 <body>
 
     <header>
@@ -803,7 +826,7 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
     <div class="modal modal-fullscreen" id="stats-modal">
         <div class="modal-content">
 <div class="modal-header">
-    <span style="display: flex; align-items: center;">
+    <span class="ledger-title-row">
         <span class="modal-title">账单明细</span>
         <i class="fa-solid fa-chart-pie settings-btn" style="color: var(--primary-dark);" onclick="app.openChartModal()"></i>
         <select id="stats-account-selector" onchange="app.renderStatsList(document.getElementById('month-selector').value)">
@@ -819,7 +842,7 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
             </div>
 
             <!-- 搜索栏 -->
-            <div style="margin-bottom: 12px;">
+            <div class="ledger-search"><i class="fa-solid fa-magnifying-glass"></i>
                 <input type="text" id="stats-search-input" placeholder="搜索金额或备注..." 
                     style="width:100%; padding:10px 16px; border-radius:12px; border:1px solid #E0EBE4; font-size:14px; background:#F8FAF9; color:var(--text-main);"
                     oninput="app.renderStatsList(document.getElementById('month-selector').value)">
@@ -830,8 +853,7 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
                 <div id="stats-category-filter" style="display:flex; gap:8px; flex-wrap:nowrap; padding:2px 0;"></div>
             </div>
             
-            <div class="stats-summary" id="stats-summary-container">
-                </div>
+            <div class="stats-summary" id="stats-summary-container"></div>
             
             <div class="stats-scroll-area" id="stats-list-container"></div>
         </div>
@@ -2322,6 +2344,8 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
             renderCategories(type, activeCat = null) {
                 const container = document.getElementById('category-chips');
                 container.innerHTML = '';
+                container.classList.toggle('category-editing',!!this.isDeletingCategory);
+                const label=container.previousElementSibling; if(label)label.textContent=this.isDeletingCategory?'管理分类 · 点击减号删除':'分类';
                 
                 // 过滤掉已被标记删除的默认分类
                 const visibleDefaultCats = this.defaultCats[type].filter(cat => !this.data.deletedDefaultCategories[type].includes(cat));
@@ -2370,7 +2394,7 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
                         chip.classList.add('deletable');
                         const deleteX = document.createElement('div');
                         deleteX.className = 'delete-x';
-                        deleteX.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                        deleteX.innerHTML = '<i class="fa-solid fa-minus"></i>';
                         deleteX.onclick = (e) => { e.stopPropagation(); this.deleteCategory(type, cat, activeCat); };
                         chip.appendChild(deleteX);
                         chip.onclick = (e) => { e.stopPropagation(); }; // 删除模式下点击无效
@@ -2397,15 +2421,13 @@ body>header .accounts-scroll{padding:10px 0 3px;gap:8px;align-items:stretch}.acc
                         this.addCustomCategory(type);
                     }
                 };
-                container.appendChild(addChip);
+                if(!this.isDeletingCategory)container.appendChild(addChip);
                 
                 // 删除模式退出按钮
                 if (this.isDeletingCategory) {
                     const exitChip = document.createElement('div');
-                    exitChip.className = 'chip';
-                    exitChip.innerText = '完成';
-                    exitChip.style.background = '#EEE';
-                    exitChip.style.color = 'var(--text-sub)';
+                    exitChip.className = 'chip category-done';
+                    exitChip.innerHTML = '<i class="fa-solid fa-check"></i> 完成';
                     exitChip.onclick = () => {
                         this.isDeletingCategory = false;
                         this.renderCategories(type, activeCat); 
