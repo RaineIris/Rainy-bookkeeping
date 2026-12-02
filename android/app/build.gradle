@@ -1,0 +1,4 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android { namespace 'com.rainy.bookkeeping.shell'; compileSdk 35
+ defaultConfig { applicationId 'com.rainy.bookkeeping.shell'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
+}
