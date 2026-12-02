@@ -1,0 +1,35 @@
+name: Build Rainy Android
+on:
+  push:
+    branches: [android-shell]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Prepare launcher icon
+        run: |
+          python -m pip install pillow
+          python - <<'PY'
+          import re,base64,io
+          from PIL import Image
+          from pathlib import Path
+          s=Path('android/icon.svg').read_text()
+          im=Image.open(io.BytesIO(base64.b64decode(re.search(r'base64,([^"]+)',s)[1]))).convert('RGB')
+          out=Path('android/app/src/main/res/drawable-nodpi');out.mkdir(exist_ok=True)
+          im.resize((512,512),Image.Resampling.LANCZOS).save(out/'rainy_icon.png')
+          PY
+      - run: gradle -p android assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rainy-Android
+          path: android/app/build/outputs/apk/debug/app-debug.apk
