@@ -781,12 +781,12 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
 #budget-option{margin-top:12px}#budget-option[hidden],#option-balance [hidden],#daily-budget-pill[hidden]{display:none!important}.budget-option .form-label{margin-bottom:6px}.asset-card .header-stats-row{display:flex;justify-content:space-between;gap:12px;align-items:center}#daily-budget-pill{font:inherit;min-width:0;color:#f6f2e6;padding-left:12px!important;border-left:1px solid #ffffff30!important}#daily-budget-pill .value{color:#e2d3ad;font-size:18px}#daily-budget-pill i{font-size:10px}.advanced-actions{display:flex;gap:8px;margin:-5px 0 12px;flex-shrink:0}.advanced-actions button{flex:1;border:1px solid #dce2d8;border-radius:8px;padding:9px 6px;background:#fffefa;color:#35594a;font:inherit;font-size:12px}.payment-badge{display:inline-block;font-size:11px;color:#8b6c4b;background:#f2e9d7;padding:2px 5px;border-radius:4px;margin-left:4px}.payment-badge.settled{background:#e3ebdf;color:#527961}.payment-badge.refund{background:#eee9df;color:#8b6c4b}
 #rainy-advanced-sheet{position:fixed;inset:0;z-index:100003;background:#172b2466;backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px}#rainy-advanced-sheet[hidden]{display:none!important}.advanced-content{display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;overscroll-behavior:contain}.advanced-content .deferred-total{flex-shrink:0}.advanced-content .btn-block{margin:0;padding:12px;font-size:14px;flex-shrink:0}.advanced-secondary{background:#f2f4eb!important;color:#35594a!important;border:1px solid #dce2d8!important;box-shadow:none!important}.pending-row-actions{display:flex;gap:8px;margin:8px 0 12px}.pending-row-actions .btn-block{flex:1;width:auto;font-size:12px;padding:9px 5px}.insight-track{height:5px;background:#e8ede3;border-radius:4px;overflow:hidden}.insight-track span{display:block;height:100%;background:#698675;border-radius:4px}
 @media(max-width:340px){#daily-budget-pill .label{font-size:10px}#daily-budget-pill .value{font-size:15px}}
-</style><style>#rainy-toast{z-index:100010}.advanced-actions button:active{transform:scale(.97)}.deferred-row>span{max-width:58%;overflow-wrap:anywhere;text-align:right}</style><style>#entry-modal{z-index:120}#special-modal{z-index:120}#dialog-modal{z-index:150}#add-account-modal{z-index:140}</style><style id="daily-budget-divider-fix">#daily-budget-pill{border-radius:0!important;border-left:1px solid #ffffff30!important;box-shadow:none!important;outline:none;background:transparent!important}</style></head>
+</style><style>#rainy-toast{z-index:100010}.advanced-actions button:active{transform:scale(.97)}.deferred-row>span{max-width:58%;overflow-wrap:anywhere;text-align:right}</style><style>#entry-modal{z-index:120}#special-modal{z-index:120}#dialog-modal{z-index:150}#add-account-modal{z-index:140}</style><style id="daily-budget-divider-fix">#daily-budget-pill{border-radius:0!important;border-left:1px solid #ffffff30!important;box-shadow:none!important;outline:none;background:transparent!important}</style><style id="rainy-disposable-balance">#reserved-pending-pill[hidden]{display:none!important}#reserved-pending-pill{display:flex;align-items:center;gap:8px;padding:5px 0 0;border:0;background:transparent;color:#c3d0c3;font:inherit;font-size:11px;text-align:left;width:max-content;max-width:100%}#reserved-pending-pill strong{font:400 15px Georgia,serif;color:#e2d3ad;font-variant-numeric:tabular-nums}#reserved-pending-pill i{font-size:9px;color:#c3d0c3}</style></head>
 <body>
 
     <header>
         <div class="rainy-brand"><span>Rainy.</span><span class="brand-caption">我的账本</span></div><div class="asset-card"><div class="header-top" style="margin-bottom: 5px;"> <div style="flex:1">
-                <div class="book-switch" id="book-switch" role="group" aria-label="账本"><button type="button" aria-pressed="true" onclick="app.switchBook('life')">生活费</button><button type="button" aria-pressed="false" onclick="app.switchBook('savings')">个人存款</button></div><div class="total-label" id="book-total-label">本月净资产 (元)</div>
+                <div class="book-switch" id="book-switch" role="group" aria-label="账本"><button type="button" aria-pressed="true" onclick="app.switchBook('life')">生活费</button><button type="button" aria-pressed="false" onclick="app.switchBook('savings')">个人存款</button></div><div class="total-label" id="book-total-label">本月可支配余额 (元)</div>
                 <div style="display:flex; align-items:center;">
                     <div class="total-amount" id="total-assets">0.00</div>
                     <i class="fa-solid fa-gear settings-btn" onclick="app.openSettingsModal()"></i>
@@ -797,6 +797,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
             </div>
         </div>
         
+        <button type="button" id="reserved-pending-pill" onclick="app.openPendingList()" hidden><span>已预留待付款</span><strong id="reserved-pending-value">0.00</strong><i class="fa-solid fa-chevron-right"></i></button>
         <div class="header-stats-row">
             <div class="stat-pill" onclick="app.openTodayReceipt()">
                 <span class="label">今日支出</span>
@@ -1238,7 +1239,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 this.migrateData();
                 if(this.book==='life') this.checkMonthlyReset();
                 const switcher=document.getElementById('book-switch');switcher.classList.toggle('savings',this.book==='savings');[...switcher.querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(this.book==='savings'?1:0))));
-                document.getElementById('book-total-label').textContent=this.book==='life'?'本月净资产 (元)':'总存款 (元)';
+                document.getElementById('book-total-label').textContent=this.book==='life'?'本月可支配余额 (元)':'总存款 (元)';
                 this.initUI();
             }
             mountHome() {
@@ -2996,7 +2997,7 @@ startQRLongPress(e, qr) {
                     // 所有账户都显示"计入净资产"开关
                     html += `
                         <div class="switch-row">
-                            <span class="switch-desc">${this.book==='savings'?'计入总存款':'计入本月净资产'}</span>
+                            <span class="switch-desc">${this.book==='savings'?'计入总存款':'计入本月可支配余额'}</span>
                             <label class="switch">
                                 <input type="checkbox" ${acc.includeInAssets ? 'checked' : ''} onchange="app.updateAccData(${index}, 'includeInAssets', this.checked)">
                                 <span class="slider"></span>
@@ -3421,7 +3422,7 @@ renderStatsList(monthKey) {
 
             
             budgetDetails(total=null){const d=new Date(),days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate()+1;const balance=total??this.data.accounts.filter(a=>a.includeInAssets).reduce((s,a)=>s+Number(a.balance),0);const reserve=Math.max(0,Number(this.data.budgetReserve)||0);return {days,balance,reserve,daily:Math.max(0,balance-reserve)/days}}
-            updateDailyBudget(total){const pill=document.getElementById('daily-budget-pill');pill.hidden=this.book!=='life';document.getElementById('daily-budget-value').textContent=this.budgetDetails(total).daily.toFixed(2)}
+            updateDailyBudget(total){const pill=document.getElementById('daily-budget-pill');pill.hidden=this.book!=='life';document.getElementById('daily-budget-value').textContent=this.budgetDetails(total).daily.toFixed(2);const pendingPill=document.getElementById('reserved-pending-pill'),month=rainyMonth();const reserved=this.data.transactions.filter(t=>{const acc=this.data.accounts.find(a=>a.name===t.account);return rainyPending(t)&&acc?.includeInAssets&&t.budgetAppliedMonth&&(!acc.autoReset||t.budgetAppliedMonth===month)}).reduce((sum,t)=>sum+rainyNet(t),0);pendingPill.hidden=this.book!=='life'||reserved<=0;document.getElementById('reserved-pending-value').textContent=reserved.toFixed(2)}
             advancedSheet(title,eyebrow){let el=document.getElementById('rainy-advanced-sheet');if(!el){el=document.createElement('div');el.id='rainy-advanced-sheet';el.innerHTML='<section class="deferred-sheet" role="dialog" aria-modal="true" aria-labelledby="advanced-title"><div class="deferred-head"><div><small id="advanced-eyebrow"></small><h2 id="advanced-title"></h2></div><button type="button" class="deferred-close" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button></div><div id="advanced-content" class="advanced-content"></div></section>';document.body.append(el);el.addEventListener('click',e=>{if(e.target===el||e.target.closest('.deferred-close'))el.hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.hidden)el.hidden=true})}el.querySelector('#advanced-title').textContent=title;el.querySelector('#advanced-eyebrow').textContent='RAINY. / '+eyebrow;const content=el.querySelector('#advanced-content');content.replaceChildren();el.hidden=false;return {el,content}}
             advancedTotal(content,label,amount,subtitle){const card=document.createElement('div');card.className='deferred-total';const l=document.createElement('span');l.className='deferred-period';l.textContent=label;const a=document.createElement('strong');a.textContent='¥ '+Number(amount).toFixed(2);const s=document.createElement('small');s.className='deferred-next';s.textContent=subtitle;card.append(l,a,s);content.append(card)}
             advancedRow(content,label,value,sub=''){const row=document.createElement('div');row.className='deferred-row';const left=document.createElement('div'),n=document.createElement('strong'),s=document.createElement('small'),v=document.createElement('span');n.textContent=label;s.textContent=sub;v.textContent=value;left.append(n);if(sub)left.append(s);row.append(left,v);content.append(row);return row}
