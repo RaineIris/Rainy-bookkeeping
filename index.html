@@ -3191,6 +3191,7 @@ openStatsModal() {
                 allMonths.add(currentMonthKey); // 确保当前月份在列表中，即使没有交易
 
                 const sortedMonths = Array.from(allMonths).sort().reverse();
+                selector.appendChild(new Option('全部时间','all'));
                 
                 sortedMonths.forEach(monthKey => {
                     const option = document.createElement('option');
@@ -3234,7 +3235,8 @@ renderStatsList(monthKey) {
     summaryContainer.style.flexDirection = 'column'; 
     summaryContainer.style.gap = '0'; 
     
-    document.getElementById('stats-title-month').innerText = monthKey.replace('-', '年') + '月';
+    const allTime = monthKey === 'all';
+    document.getElementById('stats-title-month').innerText = allTime ? '全部时间' : monthKey.replace('-', '年') + '月';
 
     // 计算上个月的 monthKey，用于拉取上月预支记录
     const [selYear, selMonth] = monthKey.split('-').map(Number);
@@ -3246,7 +3248,8 @@ renderStatsList(monthKey) {
         const date = new Date(t.date);
         const tMonthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
         
-        const isAccountMatch = accountFilter === 'all' || t.account === accountFilter;
+        const isAccountMatch = accountFilter === 'all' || t.account === accountFilter || (t.type==='transfer' && t.toAccount===accountFilter);
+        if(allTime) return isAccountMatch;
 
         // 本月自身的记录
         if (tMonthKey === monthKey && isAccountMatch) return true;
@@ -3258,7 +3261,7 @@ renderStatsList(monthKey) {
 
     // --- 分类筛选芯片渲染 ---
     const categoryFilterContainer = document.getElementById('stats-category-filter');
-    const allCategories = [...new Set(filteredList.map(t => t.category))].sort();
+    const allCategories = [...new Set([...['expense','income'].flatMap(type=>[...this.defaultCats[type].filter(cat=>!this.data.deletedDefaultCategories[type].includes(cat)),...this.data.customCategories[type]]),...this.data.transactions.map(t=>t.category),'转账','收益'].filter(Boolean))];
     const currentCategoryFilter = this._statsCategoryFilter || 'all';
     
     categoryFilterContainer.innerHTML = '';
@@ -3312,10 +3315,10 @@ renderStatsList(monthKey) {
     // - 包含上月预支（本月要实际付的）
     // - 排除本月新标记的预支（那些记到下月才付）
     const totalExpense = displayList
-        .filter(t => !t.isDeferred || prevMonthDeferredIds.has(t.id))
+        .filter(t => allTime || !t.isDeferred || prevMonthDeferredIds.has(t.id))
         .reduce((sum,t)=>sum+(t.type==='expense'?Number(t.amount):t.type==='transfer'?Number(t.fee||0):0),0);
     const totalIncome = displayList
-        .filter(t => t.type === 'income' && (!t.isDeferred || prevMonthDeferredIds.has(t.id)))
+        .filter(t => t.type === 'income' && (allTime || !t.isDeferred || prevMonthDeferredIds.has(t.id)))
         .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
     // 本月预支：只统计当月自己标记的预支（不含上月带过来的）
@@ -3327,19 +3330,19 @@ renderStatsList(monthKey) {
     summaryContainer.innerHTML = `
         <div style="display:flex; width:100%; border-bottom:1px dashed #EEE; padding-bottom:12px; margin-bottom:12px;">
             <div class="stats-item" style="flex:1; border-right: 1px solid #EEE;">
-                <div class="stats-label">本月总支出</div>
+                <div class="stats-label">${allTime?'累计支出':'本月总支出'}</div>
                 <div class="stats-amount stats-expense">- ${totalExpense.toFixed(2)}</div>
             </div>
             <div class="stats-item" style="flex:1;">
-                <div class="stats-label">本月总收入</div>
+                <div class="stats-label">${allTime?'累计收入':'本月总收入'}</div>
                 <div class="stats-amount stats-income">+ ${totalIncome.toFixed(2)}</div>
             </div>
         </div>
         
         <div style="width:100%; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px;">
-            <span style="font-size:13px; color:var(--text-sub);">${this.book==='savings'?'本月补记收益':'本月预支 (记下月账)'}</span>
+            <span style="font-size:13px; color:var(--text-sub);">${this.book==='savings'?(allTime?'累计补记收益':'本月补记收益'):(allTime?'其中预支记录（已计入总额）':'本月预支 (记下月账)')}</span>
             <span style="font-size:16px; font-weight:bold; color:var(--warn-color);">${(this.book==='savings'?totalYield:totalDeferred).toFixed(2)}</span>
-            <i class="fa-regular fa-circle-question" style="color:var(--text-sub); font-size:14px; cursor:pointer;" onclick="app.showDeferredDetails('${monthKey}')"></i>
+            ${this.book==='savings'||allTime?'':`<i class="fa-regular fa-circle-question" style="color:var(--text-sub); font-size:14px; cursor:pointer;" onclick="app.showDeferredDetails('${monthKey}')"></i>`}
         </div>
     `;
 
@@ -3362,7 +3365,7 @@ renderStatsList(monthKey) {
         const date = new Date(dayKey);
         const dateHeader = document.createElement('div');
         dateHeader.className = 'stats-date-header';
-        dateHeader.innerText = `${date.getMonth()+1}月${date.getDate()}日`;
+        dateHeader.innerText = `${allTime?date.getFullYear()+'年':''}${date.getMonth()+1}月${date.getDate()}日`;
         groupDiv.appendChild(dateHeader);
 
         groupedByDay[dayKey].forEach(t => {
@@ -3670,13 +3673,14 @@ renderStatsList(monthKey) {
             openChartModal() {
                 const modal = document.getElementById('chart-modal');
                 const monthKey = document.getElementById('month-selector').value;
-                document.getElementById('chart-month-display').innerText = monthKey.replace('-', '年') + '月';
+                document.getElementById('chart-month-display').innerText = monthKey==='all'?'全部时间':monthKey.replace('-', '年') + '月';
+                const chartTitles=document.querySelectorAll('#chart-modal .chart-title');['支出占比','收入占比','账户收支对比'].forEach((title,i)=>{if(chartTitles[i+1])chartTitles[i+1].textContent=(monthKey==='all'?'累计':'本月')+title;});
                 
                 // 1. 获取本月数据用于饼图
                 const filteredList = this.data.transactions.filter(t => {
                     const date = new Date(t.date);
                     const tMonthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-                    return tMonthKey === monthKey;
+                    return monthKey==='all'||tMonthKey === monthKey;
                 });
                 
                 // 2. 获取近6个月数据用于折线图
