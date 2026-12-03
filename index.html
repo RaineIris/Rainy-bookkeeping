@@ -3261,8 +3261,9 @@ renderStatsList(monthKey) {
 
     // --- 分类筛选芯片渲染 ---
     const categoryFilterContainer = document.getElementById('stats-category-filter');
-    const allCategories = [...new Set([...['expense','income'].flatMap(type=>[...this.defaultCats[type].filter(cat=>!this.data.deletedDefaultCategories[type].includes(cat)),...this.data.customCategories[type]]),...this.data.transactions.map(t=>t.category),'转账','收益'].filter(Boolean))];
-    const currentCategoryFilter = this._statsCategoryFilter || 'all';
+    const allCategories = [...new Set(filteredList.map(t => t.category).filter(Boolean))].sort();
+    const currentCategoryFilter = allCategories.includes(this._statsCategoryFilter) ? this._statsCategoryFilter : 'all';
+    this._statsCategoryFilter = currentCategoryFilter;
     
     categoryFilterContainer.innerHTML = '';
     // "全部"芯片
