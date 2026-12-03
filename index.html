@@ -2600,7 +2600,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 if(type==='transfer'&&(!toAccount||account===toAccount))return this.showAlert('请选择不同的转出和转入账户');
                 const old=this.specialOld,t={id:old?.id||Date.now()+Math.random(),date:old?.date||new Date().toISOString(),type,account,toAccount:type==='transfer'?toAccount:undefined,amount,fee,category:type==='transfer'?'转账':'收益',note:el('note').value};
                 if(old){this.applySpecial(old,-1);this.data.transactions=this.data.transactions.filter(x=>x.id!==old.id);}
-                this.applySpecial(t,1);this.data.transactions.push(t);this.saveData();this.initUI();this.closeModal('special-modal');rainySuccess(type==='transfer'?'转账成功':'收益已记录','¥'+amount.toFixed(2));
+                this.applySpecial(t,1);this.data.transactions.push(t);this.saveData();this.initUI();this.closeModal('special-modal');if(old)rainyHaptic(18);else rainySuccess(type==='transfer'?'转账成功':'收益已记录','¥'+amount.toFixed(2));
                 if(document.getElementById('stats-modal').classList.contains('active'))this.renderStatsList(document.getElementById('month-selector').value);
             }
             async saveManualEntry() {
@@ -2714,7 +2714,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 this.saveData();
                 this.initUI();
                 this.closeModal('entry-modal');
-                rainySuccess('账单已修改');
+                rainyHaptic(18);
             }
 
 
@@ -3599,7 +3599,7 @@ renderStatsList(monthKey) {
                 this.saveData();
                 this.initUI();
                 this.closeModal('entry-modal');
-                rainySuccess('账单已修改','¥'+amount.toFixed(2));
+                rainyHaptic(18);
                 if(document.getElementById('stats-modal').classList.contains('active')){this.renderStatsList(document.getElementById('month-selector').value);document.getElementById('stats-list-container').scrollTop=this._editStatsScroll||0;} 
             }
 
