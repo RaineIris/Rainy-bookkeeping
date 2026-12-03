@@ -772,6 +772,8 @@ html:not(.rainy-layout-ready) .home-fold-body,html:not(.rainy-layout-ready) .hom
 html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.home-fold-body,html[data-initial-quick-fold=true]:not(.rainy-layout-ready) #quick-fold>.home-fold-body{grid-template-rows:0fr;opacity:0;pointer-events:none}
 html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.home-fold-toggle i,html[data-initial-quick-fold=true]:not(.rainy-layout-ready) #quick-fold>.home-fold-toggle i{transform:rotate(180deg)}
 #workbench #accounts-fold{margin-top:0}#workbench #accounts-fold .accounts-scroll{padding:2px 0 3px;gap:8px;align-items:stretch;min-height:0}#workbench{padding-top:6px}#accounts-fold[data-folded=true]+#quick-fold{margin-top:-5px}
+</style><style id="deferred-statement-style">
+#deferred-statement{position:fixed;inset:0;z-index:100002;background:#172b2466;backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px}#deferred-statement[hidden]{display:none}.deferred-sheet{width:100%;max-width:380px;max-height:82dvh;display:flex;flex-direction:column;gap:14px;background:#fffefa;color:#30483b;border:1px solid #d8d6c8;border-radius:17px;padding:18px;box-shadow:0 14px 45px #172b2430;animation:rainy-pop .2s ease-out}.deferred-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.deferred-head small{font:10px Georgia,serif;color:#9d8963;letter-spacing:1.5px}.deferred-head h2{margin:5px 0 0;font-size:18px;font-weight:550}.deferred-close{height:32px;width:32px;border:1px solid #dce2d8;border-radius:7px;background:#eef0e8;color:#748176}.deferred-total{display:flex;flex-direction:column;gap:7px;padding:16px;border-radius:11px;background:linear-gradient(125deg,#35594a,#20372e);color:#f6f2e6;position:relative;overflow:hidden}.deferred-total:before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(ellipse at 110% 0%,transparent 0 11px,#d5c4a01c 11px 12px,transparent 12px 19px);mask-image:linear-gradient(90deg,transparent,#000)}.deferred-period,.deferred-next{font-size:12px;color:#d1dbcd}.deferred-total strong{font:400 32px Georgia,serif;color:#f6f2e6}.deferred-list{overflow:auto;min-height:0;overscroll-behavior:contain;border-top:1px solid #e0e4d9}.deferred-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #e0e4d9}.deferred-row>div{min-width:0}.deferred-row strong{display:block;font-size:14px;font-weight:550}.deferred-row small{display:block;font-size:12px;color:#748176;margin-top:4px;overflow-wrap:anywhere}.deferred-row>span{font:400 20px Georgia,serif;color:#8b6c4b;flex-shrink:0}.deferred-empty{text-align:center;color:#748176;font-size:13px;padding:18px 0}.deferred-done{margin:0;flex-shrink:0}
 </style></head>
 <body>
 
@@ -3331,17 +3333,17 @@ renderStatsList(monthKey) {
     summaryContainer.innerHTML = `
         <div style="display:flex; width:100%; border-bottom:1px dashed #EEE; padding-bottom:12px; margin-bottom:12px;">
             <div class="stats-item" style="flex:1; border-right: 1px solid #EEE;">
-                <div class="stats-label">${allTime?'累计支出':'本月总支出'}</div>
+                <div class="stats-label">${allTime?'累计支出' :'当月总支出'}</div>
                 <div class="stats-amount stats-expense">- ${totalExpense.toFixed(2)}</div>
             </div>
             <div class="stats-item" style="flex:1;">
-                <div class="stats-label">${allTime?'累计收入':'本月总收入'}</div>
+                <div class="stats-label">${allTime?'累计收入' :'当月总收入'}</div>
                 <div class="stats-amount stats-income">+ ${totalIncome.toFixed(2)}</div>
             </div>
         </div>
         
         <div style="width:100%; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px;">
-            <span style="font-size:13px; color:var(--text-sub);">${this.book==='savings'?(allTime?'累计补记收益':'本月补记收益'):(allTime?'其中预支记录（已计入总额）':'本月预支 (记下月账)')}</span>
+            <span style="font-size:13px; color:var(--text-sub);">${this.book==='savings'?(allTime?'累计补记收益' :'当月补记收益'):(allTime?'其中预支记录（已计入总额）' :'当月预支（计入次月）')}</span>
             <span style="font-size:16px; font-weight:bold; color:var(--warn-color);">${(this.book==='savings'?totalYield:totalDeferred).toFixed(2)}</span>
             ${this.book==='savings'||allTime?'':`<i class="fa-regular fa-circle-question" style="color:var(--text-sub); font-size:14px; cursor:pointer;" onclick="app.showDeferredDetails('${monthKey}')"></i>`}
         </div>
@@ -3385,9 +3387,9 @@ renderStatsList(monthKey) {
             let deferredBadge = '';
             if (isFromPrevMonth) {
                 // 上月预支显示在本月：灰色已付标签
-                deferredBadge = `<span style="font-size:12px; color:#888; background:#EAEAEA; border-radius:4px; padding:1px 5px; margin-left:5px;"><i class="fa-solid fa-rotate-left"></i> 上月预支</span>`;
+                deferredBadge = `<span style="font-size:12px; color:#888; background:#EAEAEA; border-radius:4px; padding:1px 5px; margin-left:5px;"><i class="fa-solid fa-rotate-left"></i> 前月预支</span>`;
             } else if (t.isDeferred) {
-                deferredBadge = `<span style="font-size:12px; color:var(--warn-color); border:1px solid var(--warn-color); border-radius:4px; padding:0 3px; margin-left:5px;"><i class="fa-solid fa-clock"></i> 下月付</span>`;
+                deferredBadge = `<span style="font-size:12px; color:var(--warn-color); border:1px solid var(--warn-color); border-radius:4px; padding:0 3px; margin-left:5px;"><i class="fa-solid fa-clock"></i> 次月入账</span>`;
             } else if (t.noBalanceUpdate) {
                 deferredBadge = `<span style="font-size:12px; color:#999; background:#EEE; border-radius:4px; padding:0 3px; margin-left:5px;">不扣余额</span>`;
             }
@@ -3418,37 +3420,23 @@ renderStatsList(monthKey) {
 
 
             async showDeferredDetails(monthKey) {
-                const deferredList = this.data.transactions.filter(t => {
-                    const date = new Date(t.date);
-                    const tKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-                    return tKey === monthKey && t.isDeferred === true;
-                });
-                
-                if (deferredList.length === 0) {
-                    return this.showAlert("本月没有预支账单。");
-                }
-                
-                // 简单的展示，或者复用 qr-group-modal 的样式
-                let html = '<div style="max-height:300px; overflow-y:auto;">';
-                deferredList.forEach(t => {
-                    html += `
-                        <div style="display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid #eee;">
-                            <div>
-                                <div style="font-weight:bold;">${t.category}</div>
-                                <div style="font-size:12px; color:#999;">${t.note || '无备注'}</div>
-                            </div>
-                            <div style="color:var(--warn-color); font-weight:bold;">-${parseFloat(t.amount).toFixed(2)}</div>
-                        </div>
-                    `;
-                });
-                html += '</div>';
-                
-                // 借用 Dialog Modal 显示
-                document.getElementById('dialog-title').innerText = "本月预支明细 (下月扣款)";
-                document.getElementById('dialog-msg').innerHTML = html;
-                document.getElementById('dialog-input-container').style.display = 'none';
-                document.getElementById('dialog-btn-container').innerHTML = '<button class="btn-dialog btn-dialog-confirm" onclick="document.getElementById(\'dialog-modal\').classList.remove(\'active\')">关闭</button>';
-                document.getElementById('dialog-modal').classList.add('active');
+                const account=document.getElementById('stats-account-selector').value;
+                const category=this._statsCategoryFilter||'all';
+                const keyword=(document.getElementById('stats-search-input')?.value||'').trim().toLowerCase();
+                const deferredList=this.data.transactions.filter(t=>{
+                    const d=new Date(t.date),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+                    return key===monthKey&&t.isDeferred===true&&(account==='all'||t.account===account)&&(category==='all'||t.category===category)&&(!keyword||String(t.note||'').toLowerCase().includes(keyword)||String(t.category||'').toLowerCase().includes(keyword)||Number(t.amount).toFixed(2).includes(keyword));
+                }).sort((a,b)=>new Date(b.date)-new Date(a.date));
+                const [year,month]=monthKey.split('-').map(Number),next=new Date(year,month,1);
+                let overlay=document.getElementById('deferred-statement');
+                if(!overlay){overlay=document.createElement('div');overlay.id='deferred-statement';overlay.hidden=true;overlay.innerHTML='<section class="deferred-sheet" role="dialog" aria-modal="true" aria-labelledby="deferred-title"><div class="deferred-head"><div><small>RAINY. / DEFERRED</small><h2 id="deferred-title">当月预支明细</h2></div><button type="button" class="deferred-close" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button></div><div class="deferred-total"><span class="deferred-period"></span><strong></strong><small class="deferred-next"></small></div><div class="deferred-list"></div><button type="button" class="btn-block deferred-done">完成</button></section>';document.body.append(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay||e.target.closest('.deferred-close,.deferred-done'))overlay.hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)overlay.hidden=true});}
+                overlay.querySelector('.deferred-period').textContent=year+'年'+month+'月 · 预支合计';
+                overlay.querySelector('.deferred-total strong').textContent='¥ '+deferredList.reduce((s,t)=>s+Number(t.amount),0).toFixed(2);
+                overlay.querySelector('.deferred-next').textContent='计入 '+next.getFullYear()+'年'+(next.getMonth()+1)+'月账单';
+                const list=overlay.querySelector('.deferred-list');list.replaceChildren();
+                if(!deferredList.length){const empty=document.createElement('p');empty.className='deferred-empty';empty.textContent='当月暂无符合筛选条件的预支记录';list.append(empty);}
+                deferredList.forEach(t=>{const row=document.createElement('div');row.className='deferred-row';const left=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('small'),amount=document.createElement('span');name.textContent=t.category;const d=new Date(t.date);meta.textContent=[(d.getMonth()+1)+'月'+d.getDate()+'日',t.account,t.note].filter(Boolean).join(' · ');amount.textContent='−'+Number(t.amount).toFixed(2);left.append(name,meta);row.append(left,amount);list.append(row)});
+                overlay.hidden=false;
             }
 
             
