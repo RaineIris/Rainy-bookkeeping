@@ -777,6 +777,10 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
 </style><style id="deferred-flex-fix">
 .deferred-head,.deferred-total{flex-shrink:0}.deferred-total{min-height:128px;padding:16px 18px;justify-content:center;gap:8px}.deferred-total strong{line-height:1.15}.deferred-next{display:block;line-height:1.5}.deferred-sheet{max-height:min(82dvh,660px);min-height:0;gap:14px}.deferred-list{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}.deferred-row{padding:11px 2px}.deferred-done{flex-shrink:0;padding:12px;font-size:14px}.deferred-head h2{line-height:1.4}
 @media(max-height:550px){.deferred-sheet{max-height:90dvh;padding:12px;gap:9px}.deferred-total{min-height:96px;padding:10px 14px;gap:4px}.deferred-total strong{font-size:27px}}
+</style><style id="rainy-advanced-style">
+#budget-option{margin-top:12px}#budget-option[hidden],#option-balance [hidden],#daily-budget-pill[hidden]{display:none!important}.budget-option .form-label{margin-bottom:6px}.asset-card .header-stats-row{display:flex;justify-content:space-between;gap:12px;align-items:center}#daily-budget-pill{font:inherit;min-width:0;color:#f6f2e6;padding-left:12px!important;border-left:1px solid #ffffff30!important}#daily-budget-pill .value{color:#e2d3ad;font-size:18px}#daily-budget-pill i{font-size:10px}.advanced-actions{display:flex;gap:8px;margin:-5px 0 12px;flex-shrink:0}.advanced-actions button{flex:1;border:1px solid #dce2d8;border-radius:8px;padding:9px 6px;background:#fffefa;color:#35594a;font:inherit;font-size:12px}.payment-badge{display:inline-block;font-size:11px;color:#8b6c4b;background:#f2e9d7;padding:2px 5px;border-radius:4px;margin-left:4px}.payment-badge.settled{background:#e3ebdf;color:#527961}.payment-badge.refund{background:#eee9df;color:#8b6c4b}
+#rainy-advanced-sheet{position:fixed;inset:0;z-index:100003;background:#172b2466;backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px}#rainy-advanced-sheet[hidden]{display:none!important}.advanced-content{display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;overscroll-behavior:contain}.advanced-content .deferred-total{flex-shrink:0}.advanced-content .btn-block{margin:0;padding:12px;font-size:14px;flex-shrink:0}.advanced-secondary{background:#f2f4eb!important;color:#35594a!important;border:1px solid #dce2d8!important;box-shadow:none!important}.pending-row-actions{display:flex;gap:8px;margin:8px 0 12px}.pending-row-actions .btn-block{flex:1;width:auto;font-size:12px;padding:9px 5px}.insight-track{height:5px;background:#e8ede3;border-radius:4px;overflow:hidden}.insight-track span{display:block;height:100%;background:#698675;border-radius:4px}
+@media(max-width:340px){#daily-budget-pill .label{font-size:10px}#daily-budget-pill .value{font-size:15px}}
 </style></head>
 <body>
 
@@ -798,7 +802,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 <span class="label">今日支出</span>
                 <span class="value" id="today-expense">0.00</span>
                 <i class="fa-solid fa-chevron-right" style="font-size: 10px; color: var(--text-sub); margin-left: 2px;"></i>
-            </div>
+            </div><button id="daily-budget-pill" class="stat-pill" type="button" onclick="app.openBudgetDetail()"><span class="label">每日可用</span><span class="value" id="daily-budget-value">0.00</span><i class="fa-solid fa-chevron-right"></i></button>
         </div>
 
         
@@ -829,14 +833,12 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
             <div class="form-group"><label class="form-label">分类</label><div class="chips" id="category-chips"></div></div>
             <div class="form-group"><label class="form-label">账户</label><div class="chips" id="account-chips"></div></div>
             <div class="form-group">
-                <label class="form-label">记账选项</label>
+                <label class="form-label">付款方式</label>
                 <div class="chips" id="option-balance">
-                    <div class="chip active" data-value="normal" onclick="app.toggleChip(this, true, 'option-balance')">扣减/增加余额</div>
-                    <div class="chip" data-value="none" onclick="app.toggleChip(this, true, 'option-balance')">不扣余额</div>
-                    <div class="chip" data-value="deferred" onclick="app.toggleChip(this, true, 'option-balance')">
-                        <i class="fa-solid fa-clock-rotate-left"></i> 记到下月
-                    </div>
-                </div>
+                    <div class="chip active" data-value="normal" onclick="app.choosePayment(this)">立即付款</div>
+                    <div class="chip" data-value="none" onclick="app.choosePayment(this)">不扣余额</div>
+                    <div class="chip" data-value="pending" onclick="app.choosePayment(this)">先用后付</div>
+                </div><div id="budget-option" class="budget-option"><label class="form-label">计入月份</label><div class="chips" id="budget-month-chips"><div class="chip active" data-value="current" onclick="app.chooseBudget(this)">当月</div><div class="chip" data-value="next" onclick="app.chooseBudget(this)">次月（预支）</div></div></div>
 
             </div> <div class="form-group"><label class="form-label">备注</label><input type="text" class="note-input" id="form-note" placeholder="写点什么..."></div>
             <button class="btn-block" onclick="app.saveManualEntry()">确认记账</button></div>
@@ -879,7 +881,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 <div id="stats-category-filter" style="display:flex; gap:8px; flex-wrap:nowrap; padding:2px 0;"></div>
             </div>
             
-            <div class="stats-summary" id="stats-summary-container"></div>
+            <div class="stats-summary" id="stats-summary-container"></div><div class="advanced-actions"><button type="button" onclick="app.openPendingList()"><i class="fa-solid fa-clock"></i> 待付款 <span id="pending-count"></span></button><button type="button" onclick="app.openInsights()"><i class="fa-solid fa-chart-line"></i> 消费洞察</button></div>
             
             <div class="stats-scroll-area" id="stats-list-container"></div>
         </div>
@@ -1091,6 +1093,12 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
         const API_KEY = "";
         const API_URL = "https://gcli.ggchan.dev/v1beta/models/agy-gemini-3-flash:generateContent";
 
+        function rainyMonth(date=new Date()){const d=new Date(date);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+        function rainyShiftMonth(key,n){const [y,m]=key.split('-').map(Number);return rainyMonth(new Date(y,m-1+n,1))}
+        function rainyBudgetMonth(t){return rainyShiftMonth(rainyMonth(t.date),t.isDeferred?1:0)}
+        function rainyNet(t){return Math.max(0,Math.round((Number(t.amount)- (t.refunds||[]).reduce((s,r)=>s+Number(r.amount),0))*100)/100)}
+        function rainyPending(t){return t.type==='expense'&&t.paymentStatus==='pending'&&rainyNet(t)>0}
+        function rainyEffect(t,acc,month){if(!t||!acc)return 0;let charge=0;if(t.budgetAppliedMonth){if(!acc.autoReset||t.budgetAppliedMonth===month)charge=Number(t.budgetChargedAmount??t.amount)}else if(!t.paymentStatus&&!t.noBalanceUpdate&&!t.isDeferred){charge=Number(t.amount)}const credits=(t.refunds||[]).filter(r=>r.credit&&(!acc.autoReset||r.month===month)).reduce((s,r)=>s+Number(r.amount),0);return Math.round((charge-credits)*100)/100}
         class App {
             constructor() {
                 try {
@@ -1244,90 +1252,59 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 const el=document.getElementById('recent-list'); if(!el)return;el.replaceChildren();
                 const list=[...this.data.transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
                 if(!list.length){const p=document.createElement('div');p.className='recent-empty';p.textContent='还没有记账记录';el.append(p);}
-                list.forEach(t=>{const row=document.createElement('div');row.className='recent-row';const left=document.createElement('div');left.textContent=t.note||t.category;const sub=document.createElement('small');sub.textContent=t.category+' · '+t.account+(t.type==='transfer'?' → '+t.toAccount+(t.fee?' · 手续费 '+t.fee.toFixed(2):''):'')+' · '+new Date(t.date).toLocaleDateString('zh-CN');left.append(sub);const amt=document.createElement('strong');amt.textContent=(t.type==='transfer'?'↔ ':t.type==='expense'?'−':'+')+Number(t.amount).toFixed(2);row.append(left,amt);row.tabIndex=0;row.setAttribute('role','button');row.onclick=()=>this.showStatsContextMenu(null,t);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click();}};const arrow=document.createElement('i');arrow.className='fa-solid fa-chevron-right recent-arrow';row.append(arrow);el.append(row);});
+                list.forEach(t=>{const row=document.createElement('div');row.className='recent-row';const left=document.createElement('div');left.textContent=t.note||t.category;const sub=document.createElement('small');sub.textContent=t.category+' · '+t.account+(t.type==='transfer'?' → '+t.toAccount+(t.fee?' · 手续费 '+t.fee.toFixed(2):''):'')+' · '+new Date(t.date).toLocaleDateString('zh-CN');left.append(sub);const amt=document.createElement('strong');amt.textContent=(t.type==='transfer'?'↔ ':t.type==='expense'?'−':'+')+(t.type==='expense'?rainyNet(t):Number(t.amount)).toFixed(2);if(rainyPending(t))sub.textContent+=' · 待付款';if(t.refunds?.length)sub.textContent+=rainyNet(t)===0?' · 已退款':' · 部分退款';row.append(left,amt);row.tabIndex=0;row.setAttribute('role','button');row.onclick=()=>this.showStatsContextMenu(null,t);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click();}};const arrow=document.createElement('i');arrow.className='fa-solid fa-chevron-right recent-arrow';row.append(arrow);el.append(row);});
             }
             checkMonthlyReset() {
-                const now = new Date();
-                const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-                
-                // 计算上个月的 Key
-                let prevYear = now.getFullYear();
-                let prevMonth = now.getMonth(); // 0-11
-                if (prevMonth === 0) { prevMonth = 12; prevYear -= 1; }
-                const prevMonthKey = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
-
-                const savedMonthKey = this.data.lastActiveMonthKey;
-                
-                // 每月1号 且 月份发生变化时触发
-                if (now.getDate() === 1 && (!savedMonthKey || savedMonthKey !== currentMonthKey)) {
-                    
-                    // 1. 【核心修改】按账户分组统计上个月的预支总额
-                    const deferredMap = {};
-                    
-                    this.data.transactions.forEach(t => {
-                        const tDate = new Date(t.date);
-                        const tKey = `${tDate.getFullYear()}-${String(tDate.getMonth() + 1).padStart(2, '0')}`;
-                        
-                        // 筛选条件：上个月 且 标记为预支
-                        if (tKey === prevMonthKey && t.isDeferred === true) {
-                            const accName = t.account;
-                            if (!deferredMap[accName]) deferredMap[accName] = 0;
-                            deferredMap[accName] += parseFloat(t.amount);
+                if(this.book==='savings')return;
+                const current=rainyMonth(),saved=this.data.lastActiveMonthKey;
+                if(!saved||!/^\d{4}-\d{2}$/.test(saved)){this.data.lastActiveMonthKey=current;this.saveData();return}
+                if(saved>=current)return;
+                const previous=rainyShiftMonth(current,-1);
+                for(const acc of this.data.accounts){
+                    if(acc.autoReset)acc.balance=Number(acc.targetBalance)||0;
+                    for(const t of this.data.transactions){
+                        if(t.account!==acc.name||!['expense','income'].includes(t.type))continue;
+                        const due=rainyBudgetMonth(t);
+                        if(!t.paymentStatus){
+                            if(t.isDeferred&&due>saved&&due<=current&&(!acc.autoReset||due===current)){
+                                const amount=rainyNet(t);acc.balance+=(t.type==='income'?amount:-amount);
+                                t.budgetAppliedMonth=current;t.budgetChargedAmount=amount;
+                            }
+                            continue;
                         }
-                    });
-
-                    let resetLog = [];
-                    let hasChange = false;
-
-                    // 2. 遍历所有账户，执行重置和扣款
-                    this.data.accounts.forEach(acc => {
-                        let logParts = [];
-                        
-                        // 步骤 A: 自动重置逻辑
-                        if (acc.autoReset) {
-                            acc.balance = parseFloat(acc.targetBalance);
-                            logParts.push(`重置为 ${acc.balance.toFixed(2)}`);
+                        if(t.paymentStatus==='untracked'||due>current)continue;
+                        const carry=rainyPending(t)&&acc.autoReset;
+                        const newlyDue=!t.budgetAppliedMonth&&due>saved;
+                        if(carry||(newlyDue&&(!acc.autoReset||due===current))){
+                            const amount=rainyNet(t);acc.balance+=(t.type==='income'?amount:-amount);
+                            t.budgetAppliedMonth=current;t.budgetChargedAmount=amount;
+                            // Old refund credits already included in the new net reservation.
+                            for(const r of t.refunds||[])if(r.month!==current)r.credit=false;
                         }
-
-                        // 步骤 B: 预支扣款逻辑 (精确匹配账户名)
-                        const deferredAmount = deferredMap[acc.name] || 0;
-                        if (deferredAmount > 0) {
-                            acc.balance -= deferredAmount;
-                            logParts.push(`扣除上月预支 ${deferredAmount.toFixed(2)}`);
-                        }
-                        
-                        // 保持精度
-                        acc.balance = parseFloat(acc.balance.toFixed(2));
-
-                        // 如果有变动，记录日志
-                        if (logParts.length > 0) {
-                            resetLog.push(`[${acc.name}] ${logParts.join('，')}`);
-                            hasChange = true;
-                        }
-                    });
-                    
-                    // 3. 生成 AI 提示消息
-                    if (hasChange) {
-                        this.addHistory({
-                            role:'ai', 
-                            text:`📅 新的一月（${currentMonthKey}）！\n${resetLog.join('\n')}`
-                        });
-                        this.saveData();
-                        this.updateHeader(); // 刷新界面余额
                     }
-                    
-                    // 更新最后活跃月份
-                    this.data.lastActiveMonthKey = currentMonthKey;
-                    this.saveData();
-                    
-                } else if (!savedMonthKey) {
-                    this.data.lastActiveMonthKey = currentMonthKey;
-                    this.saveData();
+                    acc.balance=Math.round(acc.balance*100)/100;
                 }
+                this.data.lastActiveMonthKey=current;this.saveData();
             }
 
+            prepareBudget(t,old=null){
+                if(!t.paymentStatus)return t;
+                const current=rainyMonth(),acc=this.data.accounts.find(a=>a.name===t.account);
+                if(t.paymentStatus==='untracked'||rainyBudgetMonth(t)>current){delete t.budgetAppliedMonth;delete t.budgetChargedAmount;return t}
+                const due=rainyBudgetMonth(t);
+                if(acc?.autoReset&&due<current&&t.paymentStatus!=='pending'){
+                    t.budgetAppliedMonth=old?.budgetAppliedMonth||due;
+                }else t.budgetAppliedMonth=current;
+                t.budgetChargedAmount=rainyNet(t);return t;
+            }
 
-            
+            applyBudget(t,reverse=false){
+                const acc=this.data.accounts.find(a=>a.name===t.account);
+                if(!acc)return;
+                const n=rainyEffect(t,acc,rainyMonth());
+                if(n)this.updateAccountBalance(t.account,n,t.type,reverse?'revert':'add');
+            }
+
             // 切换 chip 状态 (用于 entry-modal 的不扣余额和 quick-reply-modal 的类型选择)
             toggleChip(clickedChip, isExclusive = true, containerId = null) {
                 if (isExclusive) {
@@ -1341,13 +1318,13 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
             // 之前这段判断逻辑在多处被各自复制了一份，其中账单明细的编辑入口（saveEditedTransaction）
             // 复制时写错了（只判断了"不扣余额"，漏掉了"记到下月"），导致明细页编辑时无法选中"记到下月"。
             // 现在统一收口到这一个函数，所有读取的地方都调用它，避免再次出现"改一处漏一处"的问题。
+            choosePayment(chip){document.activeElement?.blur();this.toggleChip(chip,true,'option-balance');if(!chip.classList.contains('active'))chip.classList.add('active');if(chip.dataset.value==='none')this.chooseBudget(document.querySelector('#budget-month-chips [data-value=current]'));this.refreshPaymentUI()}
+            chooseBudget(chip){document.activeElement?.blur();this.toggleChip(chip,true,'budget-month-chips');if(!chip.classList.contains('active'))chip.classList.add('active')}
+            refreshPaymentUI(){const expense=document.querySelector('#type-select .active')?.dataset.type==='expense';const pending=document.querySelector('#option-balance [data-value=pending]');pending.hidden=!expense;if(!expense&&pending.classList.contains('active'))this.choosePayment(document.querySelector('#option-balance [data-value=normal]'));const none=document.querySelector('#option-balance .active')?.dataset.value==='none';document.getElementById('budget-option').hidden=none||this.book==='savings'||!expense;if(this.book==='savings'||!expense){const chips=document.querySelectorAll('#budget-month-chips .chip');chips.forEach(x=>x.classList.toggle('active',x.dataset.value==='current'))}}
             getOptionBalanceState() {
-                const optionChip = document.querySelector('#option-balance .active');
-                const optionValue = optionChip ? optionChip.getAttribute('data-value') : 'normal';
-                return {
-                    noBalanceUpdate: (optionValue === 'none' || optionValue === 'deferred'), // 不扣余额 或 记到下月 都不直接扣余额
-                    isDeferred: (optionValue === 'deferred') // 是否为"记到下月"
-                };
+                const option=document.querySelector('#option-balance .active')?.dataset.value||'normal';
+                const isDeferred=option!=='none'&&this.book==='life'&&document.querySelector('#budget-month-chips .active')?.dataset.value==='next';
+                return {noBalanceUpdate:option==='none'||isDeferred,isDeferred,paymentStatus:option==='pending'?'pending':option==='none'?'untracked':'paid'};
             }
 
             // --- 统一同步：把对某条 transaction 的修改，同步回它在首页聊天记录里对应的卡片(cardData) ---
@@ -1392,7 +1369,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                     // 逻辑：如果是今天 且 是支出 且 不包含预支(isDeferred)
                     // (注：预支通常指记在未来，这里默认只统计实际发生的今日支出)
                     if (tKey === todayKey && !t.isDeferred) {
-                        todayExpense += t.type==='expense'?Number(t.amount):t.type==='transfer'?Number(t.fee||0):0;
+                        todayExpense += t.type==='expense'?rainyNet(t):t.type==='transfer'?Number(t.fee||0):0;
                     }
                 });
                 document.getElementById('today-expense').innerText = todayExpense.toFixed(2);
@@ -1475,6 +1452,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
 
                 const totalEl = document.getElementById('total-assets');
                 totalEl.innerText = total.toFixed(2);
+                this.updateDailyBudget(total);
                 totalEl.classList.remove('warn', 'danger');
                 if (total < 0) {
                     totalEl.classList.add('danger');
@@ -2087,13 +2065,15 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 if (!msg || Array.isArray(msg.cardData)) return this.showAlert('确认失败，请重试');
                 
                 const cardData = msg.cardData;
+                if(cardData.paymentStatus){cardData.date=new Date().toISOString();this.prepareBudget(cardData);}
                 const tId = Date.now() + Math.random();
                 
-                if (!cardData.noBalanceUpdate) {
+                if(cardData.paymentStatus)this.applyBudget(cardData);
+                else if (!cardData.noBalanceUpdate) {
                     this.updateAccountBalance(cardData.account, cardData.amount, cardData.type, 'add');
                 }
 
-                this.data.transactions.push({ ...cardData, date: new Date().toISOString(), id: tId });
+                this.data.transactions.push({ ...cardData, date: cardData.date||new Date().toISOString(), id: tId });
                 // 修复：把真正的交易id同步写回聊天卡片本身，否则之后按id去定位这张卡片永远找不到
                 cardData.id = tId;
                 
@@ -2251,17 +2231,10 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 document.getElementById('form-amount').value = data.amount === 0 ? '' : data.amount.toFixed(2);
                 document.getElementById('form-note').value = data.note || '';
                 
-                const balanceChips = document.getElementById('option-balance').children;
-                Array.from(balanceChips).forEach(c => c.classList.remove('active'));
-                
-                if (data.isDeferred) {
-                    balanceChips[2].classList.add('active');
-                } else if (data.noBalanceUpdate) {
-                    balanceChips[1].classList.add('active');
-                } else {
-                    balanceChips[0].classList.add('active');
-                }
-                
+                const payment=data.paymentStatus==='pending'?'pending':data.paymentStatus==='untracked'||(!data.paymentStatus&&data.noBalanceUpdate&&!data.isDeferred)?'none':'normal';
+                document.querySelectorAll('#option-balance .chip').forEach(x=>x.classList.toggle('active',x.dataset.value===payment));
+                document.querySelectorAll('#budget-month-chips .chip').forEach(x=>x.classList.toggle('active',x.dataset.value===(data.isDeferred?'next':'current')));
+                this.refreshPaymentUI();
                 const accNames = this.data.accounts.map(a=>a.name);
                 this.renderChips('account-chips', accNames, data.account);
                 
@@ -2309,7 +2282,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 const note = document.getElementById('form-note').value;
                 const catEl = document.querySelector('#category-chips .active');
                 const accEl = document.querySelector('#account-chips .active');
-            const { noBalanceUpdate, isDeferred } = this.getOptionBalanceState();
+            const { noBalanceUpdate, isDeferred, paymentStatus } = this.getOptionBalanceState();
                 
                 const currentData = this.currentMultiEditData[this.currentMultiEditIndex];
                 
@@ -2321,7 +2294,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                     account: accEl ? accEl.innerText : 'Unknown', 
                     note, 
                     noBalanceUpdate, 
-                    isDeferred                  
+                    isDeferred, paymentStatus                  
                 };
             }
 
@@ -2354,6 +2327,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 
                 // 强制重新渲染分类芯片，并带入活动分类
                 this.renderCategories(type, finalActiveCategory);
+                this.refreshPaymentUI();
                 
                 // 修复 Bug：同时处理不扣余额选项的同步（针对从外部如 statsModal 调用的情况）
                 if (noBalanceUpdate !== null) {
@@ -2631,6 +2605,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
             }
             async saveManualEntry() {
                 document.activeElement?.blur();
+                if(this.currentEditTransactionId)return this.saveEditedTransaction();
                 // 如果是多笔修改，先保存当前数据，然后执行批量保存
                 if (this.currentMultiEditData) {
                     this.saveCurrentFormToMultiEditData(); // 确保最后一笔也保存了
@@ -2646,17 +2621,17 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 const accEl = document.querySelector('#account-chips .active');
                 
                 // 获取记账选项状态（统一走 getOptionBalanceState，避免重复实现）
-                const { noBalanceUpdate, isDeferred } = this.getOptionBalanceState();
+                const { noBalanceUpdate, isDeferred, paymentStatus } = this.getOptionBalanceState();
                 // --- 修改结束 ---
 
-                if (!amount || amount <= 0) return this.showAlert('请输入有效金额');
+                if (!Number.isFinite(amount) || amount <= 0) return this.showAlert('请输入有效金额');
                 if (!accEl) {
                     await this.showAlert('请先添加账户');
                     this.openAddAccountModal();
                     return;
                 }
 
-                const newData = { type, amount, category: catEl ? catEl.innerText : '其他', account: accEl.innerText, note, noBalanceUpdate, isDeferred };
+                const newData = { type, amount, category: catEl ? catEl.innerText : '其他', account: accEl.innerText, note, noBalanceUpdate, isDeferred, paymentStatus };
 
                 if (this.currentEditId) {
                     const msg = this.data.chatHistory.find(m => m.id == this.currentEditId);
@@ -3128,11 +3103,11 @@ startQRLongPress(e, qr) {
                         row.className = 'receipt-row';
                         
                         // 支出显示正常数字，收入显示 (CREDIT) 或负号，为了像小票，我们只累加“消费”
-                        let priceStr = t.amount.toFixed(2);
+                        let priceStr = (t.type==='expense'?rainyNet(t):Number(t.amount)).toFixed(2);
                         if(t.type==='transfer'){priceStr='↔ '+priceStr;totalExpense+=Number(t.fee||0);}else if (t.type === 'income'||t.type==='yield') {
                             priceStr = `+${priceStr}`; // 收入
                         } else {
-                            totalExpense += t.amount;
+                            totalExpense += rainyNet(t);
                         }
                         
                         // 截断过长的备注或分类
@@ -3232,6 +3207,7 @@ renderStatsList(monthKey) {
     const summaryContainer = document.getElementById('stats-summary-container');
     
     const accountFilter = document.getElementById('stats-account-selector').value;
+    document.getElementById('pending-count').textContent=String(this.data.transactions.filter(rainyPending).length);
 
     container.innerHTML = '';
     summaryContainer.innerHTML = '';
@@ -3303,7 +3279,7 @@ renderStatsList(monthKey) {
         displayList = displayList.filter(t => {
             const noteMatch = (t.note || '').toLowerCase().includes(searchKeyword);
             const catMatch = (t.category || '').toLowerCase().includes(searchKeyword);
-            const amountMatch = t.amount.toFixed(2).includes(searchKeyword);
+            const amountMatch = Number(t.amount).toFixed(2).includes(searchKeyword)||rainyNet(t).toFixed(2).includes(searchKeyword);
             return noteMatch || catMatch || amountMatch;
         });
     }
@@ -3322,7 +3298,7 @@ renderStatsList(monthKey) {
     // - 排除本月新标记的预支（那些记到下月才付）
     const totalExpense = displayList
         .filter(t => allTime || !t.isDeferred || prevMonthDeferredIds.has(t.id))
-        .reduce((sum,t)=>sum+(t.type==='expense'?Number(t.amount):t.type==='transfer'?Number(t.fee||0):0),0);
+        .reduce((sum,t)=>sum+(t.type==='expense'?rainyNet(t):t.type==='transfer'?Number(t.fee||0):0),0);
     const totalIncome = displayList
         .filter(t => t.type === 'income' && (allTime || !t.isDeferred || prevMonthDeferredIds.has(t.id)))
         .reduce((sum, t) => sum + parseFloat(t.amount), 0);
@@ -3331,7 +3307,7 @@ renderStatsList(monthKey) {
     const totalYield=displayList.filter(t=>t.type==='yield').reduce((s,t)=>s+Number(t.amount),0);
     const totalDeferred = displayList
         .filter(t => t.isDeferred === true && !prevMonthDeferredIds.has(t.id))
-        .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+        .reduce((sum,t)=>sum+rainyNet(t),0);
 
     summaryContainer.innerHTML = `
         <div style="display:flex; width:100%; border-bottom:1px dashed #EEE; padding-bottom:12px; margin-bottom:12px;">
@@ -3397,6 +3373,7 @@ renderStatsList(monthKey) {
                 deferredBadge = `<span style="font-size:12px; color:#999; background:#EEE; border-radius:4px; padding:0 3px; margin-left:5px;">不扣余额</span>`;
             }
             
+            if(rainyPending(t))deferredBadge+='<span class="payment-badge">待付款</span>';else if(t.paymentStatus==='paid'&&t.paidAt)deferredBadge+='<span class="payment-badge settled">已付款</span>';if(t.refunds?.length)deferredBadge+='<span class="payment-badge refund">'+(rainyNet(t)===0?'已退款':'部分退款')+'</span>';
             div.addEventListener('mousedown', (e) => this.startLongPress(e, t), false);
             div.addEventListener('touchstart', (e) => this.startLongPress(e, t), { passive: false });
             div.addEventListener('mouseup', this.cancelLongPress, false);
@@ -3409,7 +3386,7 @@ renderStatsList(monthKey) {
                     <div class="stat-note">${t.note || ''}${t.type==='transfer'&&t.fee?' · 手续费 '+t.fee.toFixed(2):''}</div>
                 </div>
                 <div class="stat-right">
-                    <div class="stat-amt ${t.type==='expense'?'expense-amt':'income-amt'}">${t.type==='transfer'?'↔ ':t.type==='expense'?'-':'+'}${t.amount.toFixed(2)}</div>
+                    <div class="stat-amt ${t.type==='expense'?'expense-amt':'income-amt'}">${t.type==='transfer'?'↔ ':t.type==='expense'?'-':'+'}${(t.type==='expense'?rainyNet(t):Number(t.amount)).toFixed(2)}</div>
                     <div class="stat-date">${timeStr}</div>
                 </div>
             `;
@@ -3434,15 +3411,27 @@ renderStatsList(monthKey) {
                 let overlay=document.getElementById('deferred-statement');
                 if(!overlay){overlay=document.createElement('div');overlay.id='deferred-statement';overlay.hidden=true;overlay.innerHTML='<section class="deferred-sheet" role="dialog" aria-modal="true" aria-labelledby="deferred-title"><div class="deferred-head"><div><small>RAINY. / DEFERRED</small><h2 id="deferred-title">当月预支明细</h2></div><button type="button" class="deferred-close" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button></div><div class="deferred-total"><span class="deferred-period"></span><strong></strong><small class="deferred-next"></small></div><div class="deferred-list"></div><button type="button" class="btn-block deferred-done">完成</button></section>';document.body.append(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay||e.target.closest('.deferred-close,.deferred-done'))overlay.hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)overlay.hidden=true});}
                 overlay.querySelector('.deferred-period').textContent=year+'年'+month+'月 · 预支合计';
-                overlay.querySelector('.deferred-total strong').textContent='¥ '+deferredList.reduce((s,t)=>s+Number(t.amount),0).toFixed(2);
+                overlay.querySelector('.deferred-total strong').textContent='¥ '+deferredList.reduce((s,t)=>s+rainyNet(t),0).toFixed(2);
                 overlay.querySelector('.deferred-next').textContent='计入 '+next.getFullYear()+'年'+(next.getMonth()+1)+'月账单';
                 const list=overlay.querySelector('.deferred-list');list.replaceChildren();
                 if(!deferredList.length){const empty=document.createElement('p');empty.className='deferred-empty';empty.textContent='当月暂无符合筛选条件的预支记录';list.append(empty);}
-                deferredList.forEach(t=>{const row=document.createElement('div');row.className='deferred-row';const left=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('small'),amount=document.createElement('span');name.textContent=t.category;const d=new Date(t.date);meta.textContent=[(d.getMonth()+1)+'月'+d.getDate()+'日',t.account,t.note].filter(Boolean).join(' · ');amount.textContent='−'+Number(t.amount).toFixed(2);left.append(name,meta);row.append(left,amount);list.append(row)});
+                deferredList.forEach(t=>{const row=document.createElement('div');row.className='deferred-row';const left=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('small'),amount=document.createElement('span');name.textContent=t.category;const d=new Date(t.date);meta.textContent=[(d.getMonth()+1)+'月'+d.getDate()+'日',t.account,t.note].filter(Boolean).join(' · ');amount.textContent='−'+rainyNet(t).toFixed(2);left.append(name,meta);row.append(left,amount);list.append(row)});
                 overlay.hidden=false;
             }
 
             
+            budgetDetails(total=null){const d=new Date(),days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate()+1;const balance=total??this.data.accounts.filter(a=>a.includeInAssets).reduce((s,a)=>s+Number(a.balance),0);const reserve=Math.max(0,Number(this.data.budgetReserve)||0);return {days,balance,reserve,daily:Math.max(0,balance-reserve)/days}}
+            updateDailyBudget(total){const pill=document.getElementById('daily-budget-pill');pill.hidden=this.book!=='life';document.getElementById('daily-budget-value').textContent=this.budgetDetails(total).daily.toFixed(2)}
+            advancedSheet(title,eyebrow){let el=document.getElementById('rainy-advanced-sheet');if(!el){el=document.createElement('div');el.id='rainy-advanced-sheet';el.innerHTML='<section class="deferred-sheet" role="dialog" aria-modal="true" aria-labelledby="advanced-title"><div class="deferred-head"><div><small id="advanced-eyebrow"></small><h2 id="advanced-title"></h2></div><button type="button" class="deferred-close" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button></div><div id="advanced-content" class="advanced-content"></div></section>';document.body.append(el);el.addEventListener('click',e=>{if(e.target===el||e.target.closest('.deferred-close'))el.hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.hidden)el.hidden=true})}el.querySelector('#advanced-title').textContent=title;el.querySelector('#advanced-eyebrow').textContent='RAINY. / '+eyebrow;const content=el.querySelector('#advanced-content');content.replaceChildren();el.hidden=false;return {el,content}}
+            advancedTotal(content,label,amount,subtitle){const card=document.createElement('div');card.className='deferred-total';const l=document.createElement('span');l.className='deferred-period';l.textContent=label;const a=document.createElement('strong');a.textContent='¥ '+Number(amount).toFixed(2);const s=document.createElement('small');s.className='deferred-next';s.textContent=subtitle;card.append(l,a,s);content.append(card)}
+            advancedRow(content,label,value,sub=''){const row=document.createElement('div');row.className='deferred-row';const left=document.createElement('div'),n=document.createElement('strong'),s=document.createElement('small'),v=document.createElement('span');n.textContent=label;s.textContent=sub;v.textContent=value;left.append(n);if(sub)left.append(s);row.append(left,v);content.append(row);return row}
+            advancedButton(content,label,fn,secondary=false){const b=document.createElement('button');b.type='button';b.className='btn-block'+(secondary?' advanced-secondary':'');b.textContent=label;b.onclick=fn;content.append(b);return b}
+            openBudgetDetail(){const {el,content}=this.advancedSheet('每日可用额度','DAILY BUDGET');const b=this.budgetDetails();this.advancedTotal(content,'剩余 '+b.days+' 天（含今天）',b.daily,'每月 1 日零点刷新');this.advancedRow(content,'当前可支配余额','¥'+b.balance.toFixed(2));this.advancedRow(content,'额外预留','¥'+b.reserve.toFixed(2),'已预扣的待付款无需再次预留');this.advancedButton(content,'设置额外预留',()=>{const input=document.createElement('input');input.type='number';input.inputMode='decimal';input.min='0';input.step='0.01';input.className='note-input';input.value=b.reserve;content.append(input);this.advancedButton(content,'保存预留金额',()=>{const n=Number(input.value);if(!Number.isFinite(n)||n<0)return;this.data.budgetReserve=n;this.saveData();this.updateHeader();this.openBudgetDetail()});input.focus()},true);this.advancedButton(content,'查看待付款',()=>this.openPendingList(),true)}
+            refreshAdvanced(){this.saveData();this.initUI();if(document.getElementById('stats-modal').classList.contains('active'))this.renderStatsList(document.getElementById('month-selector').value)}
+            openPendingList(){const {el,content}=this.advancedSheet('待付款账单','PENDING');const list=this.data.transactions.filter(rainyPending).sort((a,b)=>new Date(b.date)-new Date(a.date));this.advancedTotal(content,'尚未实际付款 · '+list.length+' 笔',list.reduce((s,t)=>s+rainyNet(t),0),'已按预算归属预留，付款时不重复扣减');const group=document.createElement('div');content.append(group);if(!list.length)this.advancedRow(group,'暂无待付款','');for(const t of list){const row=this.advancedRow(group,t.note||t.category,'¥'+rainyNet(t).toFixed(2),t.account+' · 预算 '+rainyBudgetMonth(t));const actions=document.createElement('div');actions.className='pending-row-actions';this.advancedButton(actions,'登记退款',()=>this.openRefund(t),true);this.advancedButton(actions,'确认付款',()=>{if(!rainyPending(t))return;t.paymentStatus='paid';t.paidAt=new Date().toISOString();this.syncTransactionToChatHistory(t.id,t);this.refreshAdvanced();this.openPendingList();rainySuccess('已确认付款','¥'+rainyNet(t).toFixed(2))});group.append(actions)}if(list.length>1)this.advancedButton(content,'全部确认已付款',()=>{this.advancedButton(content,'确认全部 '+list.length+' 笔已扣款',()=>{for(const t of list){if(!rainyPending(t))continue;t.paymentStatus='paid';t.paidAt=new Date().toISOString();this.syncTransactionToChatHistory(t.id,t)}this.refreshAdvanced();this.openPendingList();rainySuccess('已确认付款')})},true)}
+            openExpenseActions(t){const {el,content}=this.advancedSheet('账单操作','TRANSACTION');this.advancedTotal(content,t.note||t.category,rainyNet(t),t.account+(rainyPending(t)?' · 待付款':t.paidAt?' · 已付款':''));if(rainyPending(t))this.advancedButton(content,'确认已付款',()=>{if(!rainyPending(t))return;t.paymentStatus='paid';t.paidAt=new Date().toISOString();this.syncTransactionToChatHistory(t.id,t);el.hidden=true;this.refreshAdvanced();rainySuccess('已确认付款','¥'+rainyNet(t).toFixed(2))});if(rainyNet(t)>0)this.advancedButton(content,'登记退款 / 取消订单',()=>this.openRefund(t));if(!t.refunds?.length)this.advancedButton(content,'编辑账单',()=>{el.hidden=true;this.closeModal('stats-modal');this.openTransactionEditModal(t.id)},true);else this.advancedRow(content,'原始金额','¥'+Number(t.amount).toFixed(2),'累计退款 ¥'+(Number(t.amount)-rainyNet(t)).toFixed(2));this.advancedButton(content,'删除账单',async()=>{el.hidden=true;if(await this.showConfirm('确定删除此账单及关联退款记录？',true)){this.deleteTransaction(t.id,t.account,t.amount,t.type,t.noBalanceUpdate);this.refreshAdvanced()}},true)}
+            openRefund(t){const {el,content}=this.advancedSheet('登记退款','REFUND');const remaining=rainyNet(t);this.advancedTotal(content,'可退金额',remaining,t.note||t.category);const input=document.createElement('input');input.type='number';input.inputMode='decimal';input.step='0.01';input.min='0.01';input.max=remaining;input.className='note-input';input.value=remaining.toFixed(2);content.append(input);const acc=this.data.accounts.find(a=>a.name===t.account),current=rainyMonth();const pending=rainyPending(t);const reserved=t.budgetAppliedMonth?(!acc?.autoReset||t.budgetAppliedMonth===current):(!t.isDeferred&&!t.noBalanceUpdate);const credit=!!acc&&(pending?reserved:t.paymentStatus==='untracked'?false:t.isDeferred&&!t.budgetAppliedMonth?false:!t.noBalanceUpdate||!!t.budgetAppliedMonth);this.advancedRow(content,'退款处理',credit?'恢复原账户余额':'只减少待付/账单金额',t.account);const message=document.createElement('p');message.className='deferred-empty';message.style.padding='0';content.append(message);this.advancedButton(content,'确认退款',()=>{const amount=Number(input.value);if(!Number.isFinite(amount)||amount<=0||amount>rainyNet(t)||Math.abs(amount*100-Math.round(amount*100))>1e-6){message.textContent='请输入有效退款金额（最多两位小数）';return}if(!this.data.transactions.includes(t))return;if(!t.budgetAppliedMonth&&!t.noBalanceUpdate){t.budgetAppliedMonth=rainyMonth(t.date);t.budgetChargedAmount=Number(t.amount)}if(credit)this.updateAccountBalance(t.account,amount,'expense','revert');(t.refunds??=[]).push({id:Date.now()+Math.random(),amount,date:new Date().toISOString(),month:current,credit});if(rainyNet(t)===0&&t.paymentStatus==='pending')t.paymentStatus='cancelled';this.syncTransactionToChatHistory(t.id,t);el.hidden=true;this.refreshAdvanced();rainySuccess('退款已登记','¥'+amount.toFixed(2))})}
+            openInsights(){const {content}=this.advancedSheet('消费洞察','INSIGHTS');const key=document.getElementById('month-selector').value||rainyMonth(),all=key==='all';const account=document.getElementById('stats-account-selector').value;const list=this.data.transactions.filter(t=>t.type==='expense'&&(all||rainyBudgetMonth(t)===key)&&(account==='all'||t.account===account)&&rainyNet(t)>0);const sum=list.reduce((s,t)=>s+rainyNet(t),0);const d=new Date();const [y,m]=key.split('-').map(Number);const days=all?(list.length?Math.max(1,Math.round((new Date(rainyMonth()+'-01T00:00:00')-new Date(rainyMonth(list.reduce((a,b)=>new Date(a.date)<new Date(b.date)?a:b).date)+'-01T00:00:00'))/86400000)+d.getDate()):1):key===rainyMonth()?d.getDate():new Date(y,m,0).getDate();this.advancedTotal(content,all?'累计日均消费':'当月日均消费',sum/Math.max(1,days),'共 '+list.length+' 笔 · 总支出 ¥'+sum.toFixed(2));if(list.length){const top=list.reduce((a,b)=>rainyNet(a)>rainyNet(b)?a:b);this.advancedRow(content,'最大一笔','¥'+rainyNet(top).toFixed(2),top.note||top.category);const groups=new Map();for(const t of list)groups.set(t.category,(groups.get(t.category)||0)+rainyNet(t));for(const [cat,value] of [...groups].sort((a,b)=>b[1]-a[1]).slice(0,3)){this.advancedRow(content,cat,'¥'+value.toFixed(2));const track=document.createElement('div');track.className='insight-track';const bar=document.createElement('span');bar.style.width=(sum?value/sum*100:0)+'%';track.append(bar);content.append(track)}}}
             // 长按事件处理 (账单明细)
             longPressTimer = null;
             currentLongPressTransaction = null;
@@ -3509,6 +3498,7 @@ renderStatsList(monthKey) {
                     if(action==='delete'&&await this.showConfirm('删除记录并恢复相关账户余额？',true)){this.applySpecial(transaction,-1);this.data.transactions=this.data.transactions.filter(t=>t.id!==transaction.id);this.saveData();this.initUI();if(document.getElementById('stats-modal').classList.contains('active'))this.renderStatsList(document.getElementById('month-selector').value);}
                     return;
                 }
+                if(transaction.type==='expense')return this.openExpenseActions(transaction);
                 const action = await this.showDialog({
                     title: `账单操作: ${transaction.category}`,
                     message: "请选择操作：",
@@ -3561,6 +3551,7 @@ renderStatsList(monthKey) {
                 // 单笔交易从账单明细修改的逻辑
                 const transactionId = this.currentEditTransactionId;
                 const oldTransaction = this.data.transactions.find(t => t.id === transactionId);
+                if(!oldTransaction)return this.showAlert('账单不存在');
                 
                 const type = document.querySelector('#type-select .active').getAttribute('data-type');
                 const amount = parseFloat(document.getElementById('form-amount').value);
@@ -3569,26 +3560,26 @@ renderStatsList(monthKey) {
                 const accEl = document.querySelector('#account-chips .active');
                 // 修复：之前这里只读取了"不扣余额"按钮（children[1]），没有处理"记到下月"，
                 // 现在统一改用 getOptionBalanceState()，和其他保存入口保持一致。
-                const { noBalanceUpdate, isDeferred } = this.getOptionBalanceState();
+                const { noBalanceUpdate, isDeferred, paymentStatus } = this.getOptionBalanceState();
 
                 if (!amount || amount <= 0) return this.showAlert('请输入有效金额');
                 if (!accEl) return this.showAlert('请选择账户');
 
                 const newData = { 
                     type, amount, category: catEl ? catEl.innerText : '其他', 
-                    account: accEl.innerText, note, noBalanceUpdate, isDeferred,
+                    account: accEl.innerText, note, noBalanceUpdate, isDeferred, paymentStatus,
                     date: oldTransaction.date, id: oldTransaction.id 
                 };
                 
                 // 1. 撤销旧交易对余额的影响
-                if (!oldTransaction.noBalanceUpdate) {
-                    this.updateAccountBalance(oldTransaction.account, oldTransaction.amount, oldTransaction.type, 'revert');
-                }
-                
-                // 2. 应用新交易对余额的影响
-                if (!newData.noBalanceUpdate) {
-                    this.updateAccountBalance(newData.account, newData.amount, newData.type, 'add');
-                }
+                if((oldTransaction.refunds||[]).length)return this.showAlert('已退款账单暂不支持修改金额或付款方式，请保留原账单。');
+                if(!this.data.accounts.some(a=>a.name===newData.account))return this.showAlert('账户不存在');
+                if(oldTransaction.paymentStatus||oldTransaction.budgetAppliedMonth)this.applyBudget(oldTransaction,true);
+                else if(!oldTransaction.noBalanceUpdate)this.updateAccountBalance(oldTransaction.account,oldTransaction.amount,oldTransaction.type,'revert');
+                // Legacy records retain their original unknown status unless pending is explicitly chosen.
+                if(!oldTransaction.paymentStatus&&newData.paymentStatus!=='pending'){delete newData.paymentStatus;if(!newData.noBalanceUpdate)this.updateAccountBalance(newData.account,newData.amount,newData.type,'add')}
+                else{this.prepareBudget(newData,oldTransaction);if(newData.paymentStatus==='paid'&&oldTransaction.paidAt)newData.paidAt=oldTransaction.paidAt;this.applyBudget(newData)}
+
                 
                 // 3. 更新 transactions 列表
                 const tIndex = this.data.transactions.findIndex(t => t.id === transactionId);
@@ -3608,9 +3599,9 @@ renderStatsList(monthKey) {
 
             deleteTransaction(transactionId, accName, amount, type, noBalanceUpdate) {
                 // 1. 恢复余额
-                if (!noBalanceUpdate) {
-                    this.updateAccountBalance(accName, amount, type, 'revert');
-                }
+                const record=this.data.transactions.find(t=>t.id===transactionId);
+                if(record&&(record.paymentStatus||record.budgetAppliedMonth||record.refunds?.length))this.applyBudget(record,true);
+                else if(!noBalanceUpdate)this.updateAccountBalance(accName,amount,type,'revert');
                 
                 // 2. 删除 transaction
                 this.data.transactions = this.data.transactions.filter(t => t.id !== transactionId);
@@ -3724,7 +3715,7 @@ renderStatsList(monthKey) {
                     });
                     
                     const inc = monthlyTrans.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
-                    const exp = monthlyTrans.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                    const exp = monthlyTrans.filter(t => t.type === 'expense').reduce((sum,t)=>sum+rainyNet(t),0);
                     
                     incomeData.push(inc);
                     expenseData.push(exp);
@@ -3834,7 +3825,7 @@ renderStatsList(monthKey) {
                     // 筛选该账户下的所有交易
                     const accTrans = transactions.filter(t => t.account === acc.name);
                     
-                    const exp = accTrans.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                    const exp = accTrans.filter(t => t.type === 'expense').reduce((sum,t)=>sum+rainyNet(t),0);
                     const inc = accTrans.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
                     
                     expenseData.push(exp);
@@ -3937,7 +3928,7 @@ tooltip: {
                     const dataObj = transactions
                         .filter(t => t.type === type)
                         .reduce((acc, t) => {
-                            acc[t.category] = (acc[t.category] || 0) + parseFloat(t.amount);
+                            acc[t.category] = (acc[t.category] || 0) + (t.type==='expense'?rainyNet(t):Number(t.amount));
                             return acc;
                         }, {});
                     return { keys: Object.keys(dataObj), values: Object.values(dataObj) };
@@ -3959,7 +3950,7 @@ tooltip: {
                         const meta = chart.getDatasetMeta(0);
                         const total = dataset.data.reduce((a, b) => a + b, 0);
                         const center = { x: left + width / 2, y: top + height / 2 };
-                        const outerRadius = meta.data[0].outerRadius;
+                        if(!meta.data.length||total<=0){ctx.restore();return;}const outerRadius = meta.data[0].outerRadius;
 
                         const labelsData = [];
 
@@ -4317,6 +4308,8 @@ tooltip: {
         let rainyToastTimer;
         function rainySuccess(title,detail='',account=''){rainyHaptic([18,45,24]);let t=document.getElementById('rainy-toast');if(!t){t=document.createElement('div');t.id='rainy-toast';t.setAttribute('role','status');t.innerHTML='<div class="toast-brand"><em>Rainy.</em><span>TRANSACTION</span></div><div class="toast-body"><span class="toast-icon"><i class="fa-solid fa-check"></i></span><strong></strong><div class="toast-amount"></div><small></small></div><div class="toast-footer">已存入账本</div>';document.body.append(t)}const parts=detail.split(' · ');const amount=parts.pop()||'';t.querySelector('strong').textContent=title;t.querySelector('.toast-amount').textContent=amount;t.querySelector('.toast-amount').hidden=!amount;const meta=[...parts,account].filter(Boolean).join(' · ');t.querySelector('small').textContent=meta;t.querySelector('small').hidden=!meta;clearTimeout(rainyToastTimer);t.getAnimations().forEach(a=>a.cancel());t.classList.add('visible');const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const enter=t.animate(reduced?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translate(-50%,-50%) translateY(36px) scale(.28)'},{opacity:1,transform:'translate(-50%,-50%) translateY(-3px) scale(1.025)',offset:.78},{opacity:1,transform:'translate(-50%,-50%) scale(1)'}],{duration:280,easing:'cubic-bezier(.18,.8,.25,1)',fill:'both'});rainyToastTimer=setTimeout(()=>{enter.cancel();const exit=t.animate(reduced?[{opacity:1},{opacity:0}]:[{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) translateY(24px) scale(.35)'}],{duration:220,easing:'cubic-bezier(.4,0,.65,1)',fill:'both'});exit.onfinish=()=>{t.classList.remove('visible');exit.cancel()}},900)}
         const app = new App();
+        function rainyCheckMonth(){if(app.book==='life'&&app.data.lastActiveMonthKey!==rainyMonth()){app.checkMonthlyReset();app.initUI()}}
+        document.addEventListener('visibilitychange',()=>{if(!document.hidden)rainyCheckMonth()});setInterval(rainyCheckMonth,30000);
         (()=>{let pressed=null,x=0,y=0;const clear=()=>{pressed?.classList.remove('rainy-pressed');pressed=null};document.addEventListener('pointerdown',e=>{clear();const b=e.target.closest('button,.chip,.stats-btn,.settings-btn,.account-badge,.stat-pill,.stat-item,.recent-row,.close-btn,.add-account-box,.delete-x');if(!b||b.disabled||e.button!==0)return;pressed=b;x=e.clientX;y=e.clientY;b.classList.add('rainy-pressed')},true);document.addEventListener('pointermove',e=>{if(pressed&&Math.hypot(e.clientX-x,e.clientY-y)>9)clear()},true);document.addEventListener('pointerup',clear,true);document.addEventListener('pointercancel',clear,true);document.addEventListener('click',e=>{if(e.target.closest('button,.chip,.stats-btn,.settings-btn,.account-badge,.stat-pill,.stat-item,.recent-row,.close-btn,.add-account-box,.delete-x'))rainyHaptic(8)},true)})();
     </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(console.error));}</script>
