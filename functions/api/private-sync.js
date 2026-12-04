@@ -16,6 +16,6 @@ export async function onRequest({request,env}){
   if(!Number.isSafeInteger(rev)||rev<0||payload?.version!==1||!payload.books||!['life','savings'].every(k=>payload.books[k]===null||(Array.isArray(payload.books[k]?.accounts)&&Array.isArray(payload.books[k]?.transactions))))return reply({error:'format'},400);
   const now=new Date().toISOString();
   const result=await env.RAINY_DB.prepare('INSERT INTO rainy_snapshot (id,payload,updated_at,revision) SELECT 1,?,?,1 WHERE ?=0 OR EXISTS(SELECT 1 FROM rainy_snapshot WHERE id=1 AND revision=?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at,revision=rainy_snapshot.revision+1 WHERE rainy_snapshot.revision=?').bind(JSON.stringify(payload),now,rev,rev,rev).run();
-  if(result.meta.changes!==1)return reply({error:'conflict'},409);
+  if(result.meta.changes!==1){const existing=await env.RAINY_DB.prepare('SELECT payload,revision,updated_at FROM rainy_snapshot WHERE id=1').first();if(existing?.payload===JSON.stringify(payload))return reply({ok:true,revision:existing.revision,updatedAt:existing.updated_at});return reply({error:'conflict'},409);}
   return reply({ok:true,revision:rev+1,updatedAt:now});
 }
