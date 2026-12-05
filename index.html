@@ -1242,6 +1242,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
 
 
             initUI() {
+                this.normalizeDefaultAccount();
                 this.updateHeader();
                 this.renderRecent();
                 this.renderQuickReplies();
@@ -1251,7 +1252,9 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 this.currentMultiEditIndex = 0;
             }
 
+            normalizeDefaultAccount(){if(!this.data.accounts.some(a=>a.name===this.data.defaultAccount))this.data.defaultAccount=this.data.accounts[0]?.name||'';}
             saveData() {
+                this.normalizeDefaultAccount();
                 localStorage.setItem(this.bookKey(), JSON.stringify(this.data));
                 rainyCloud.schedule();
             }
@@ -2581,7 +2584,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                 const container = document.getElementById(containerId);
                 container.innerHTML = '';
                 
-                if (activeItem && !items.includes(activeItem)) items.unshift(activeItem);
+                if(containerId==='account-chips'){if(!items.includes(activeItem))activeItem=items.includes(this.data.defaultAccount)?this.data.defaultAccount:(items[0]||null);}else if (activeItem && !items.includes(activeItem)) items.unshift(activeItem);
                 
                 items.forEach(item => {
                     const chip = document.createElement('div');
@@ -2662,6 +2665,7 @@ html[data-initial-accounts-fold=true]:not(.rainy-layout-ready) #accounts-fold>.h
                     return;
                 }
 
+                if(!this.data.accounts.some(a=>a.name===accEl.innerText))return this.showAlert('账户已不存在，请重新选择。');
                 const newData = { type, amount, category: catEl ? catEl.innerText : '其他', account: accEl.innerText, note, noBalanceUpdate, isDeferred, paymentStatus };
 
                 if (this.currentEditId) {
@@ -2888,6 +2892,7 @@ startQRLongPress(e, qr) {
             }
             
             async executeQuickReply(qr) {
+                if(!this.data.accounts.some(a=>a.name===qr.account)){await this.showAlert('此快捷指令的账户已不存在，请重新选择账户。');this.openQuickReplyModal(qr);return;}
                 const confirmed = await this.showConfirm(`一键记账 [${qr.name}] ${qr.type==='expense'?'-':'+'}${qr.amount.toFixed(2)} 元？`);
                 if (!confirmed) return;
 
@@ -3073,6 +3078,7 @@ startQRLongPress(e, qr) {
                 this.data.accounts[index][field] = value;
                 this.saveData();
                 this.updateHeader();
+                if(field==='name')this.renderChips('account-chips',this.data.accounts.map(a=>a.name),this.data.defaultAccount);
             }
             
             updateAlertThreshold(value) {
@@ -3088,6 +3094,7 @@ startQRLongPress(e, qr) {
                     this.renderSettingsList();
                     this.saveData();
                     this.updateHeader();
+                    this.renderChips('account-chips',this.data.accounts.map(a=>a.name),this.data.defaultAccount);
                 }
             }
 
